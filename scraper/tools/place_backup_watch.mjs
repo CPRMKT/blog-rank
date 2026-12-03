@@ -15,6 +15,7 @@ import path from 'path';
 import crypto from 'crypto';
 import { execFileSync } from 'child_process';
 import { notify } from '../src/notify.mjs';
+import { judgeShrink } from './place_shrink.mjs';
 
 const BASE = (process.env.COLLECTOR_BASE_URL || 'https://blog-rank-phi.vercel.app').replace(/\/$/, '');
 const DIR = process.env.PLACE_BACKUP_DIR || '/var/backups/blog-rank/daily';
@@ -27,6 +28,10 @@ const DROP = 0.05;               // 과거 날짜 행·키워드 5% 이상 감�
 const MIN_FREE_MB = 500;
 // 2026-11-21 복원 행 식별(created_at 범위) — 기준 백업에 복원 행이 들어갔는지 세는 데만 쓴다
 const RESTORE_AT = ['2026-11-21T13:37:59Z', '2026-11-21T13:40:44Z'];
+const PLACE_LOG = process.env.PLACE_COLLECT_LOG || path.join(LOGDIR, 'place-collect.log');
+// 백업 실패 알림 반복 줄이기(2026-12-04 승인): 같은 날짜가 같은 이유로 3일 연속 실패하면 그 뒤로는 주 1회만 알린다.
+const FAIL_STATE = process.env.BACKUP_FAIL_STATE || path.join(LOGDIR, 'backup-fail-state.json');
+const FAIL_QUIET_STREAK = 3, FAIL_QUIET_DAYS = 7;
 
 const arg = (k, d = null) => { const h = process.argv.find((a) => a.startsWith(`--${k}=`)); return h ? h.slice(k.length + 3) : d; };
 const has = (k) => process.argv.includes(`--${k}`);
@@ -152,7 +157,7 @@ function judge(prev, cur, today) {
 }
 
 async function daily() {
-  const today = kst();
+  const today = arg('today') || kst();   // --today=YYYY-MM-DD 는 드라이런 시험용
   const days = []; for (let i = KEEP_DAYS - 1; i >= 0; i--) days.push(addDays(today, -i));
   const cur = await countRange(days);
   const prev = lastCountRecord();
@@ -172,6 +177,8 @@ async function daily() {
     }
   }
 
+  await shrinkCheck(today, cur);
+
   // 백업: 오늘 + meta 와 행 수가 달라진 날 + meta 없는 날(최근 것부터 하루 10일까지)
   const free = freeMB();
   if (free != null && free < MIN_FREE_MB) {
@@ -187,22 +194,62 @@ async function daily() {
   }
   const todo = [...new Set([today, ...changed, ...missing.slice(0, MAX_NEW_PER_RUN)])].filter((d) => cur[d] && cur[d].rows);
   log(`백업 대상 ${todo.length}일 (행 수 바뀜 ${changed.length}, 아직 없음 ${missing.length}중 ${Math.min(missing.length, MAX_NEW_PER_RUN)}), 디스크 여유 ${free}MB`);
-  await runExports(todo, 'daily');
+  await runExports(todo, 'daily', today);
   retention(today);
 }
 
-async function runExports(dates, source) {
-  let fail = 0;
+// 실패 이유를 짧게 묶는다(같은 이유인지 비교하는 데만 쓴다)
+const reasonOf = (msg) => (/statement timeout/i.test(msg) ? 'statement timeout' : String(msg).replace(/\d+/g, '#').slice(0, 80));
+const readFailState = () => { try { return JSON.parse(fs.readFileSync(FAIL_STATE, 'utf8')); } catch { return {}; } };
+const daysBetween = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 86400000);
+
+/** 이번 실패 목록 → 알릴지 판단. 반환: { send: [...], quiet: [...], state } */
+export function decideFailAlerts(prevState, failures, today) {
+  const state = {}; const send = [], quiet = [];
+  for (const f of failures) {
+    const p = prevState[f.date];
+    const streak = p && p.reason === f.reason && daysBetween(p.last, today) === 1 ? p.streak + 1 : (p && p.reason === f.reason && p.last === today ? p.streak : 1);
+    const lastAlert = p && p.reason === f.reason ? p.lastAlert : null;
+    const isQuiet = streak >= FAIL_QUIET_STREAK && lastAlert && daysBetween(lastAlert, today) < FAIL_QUIET_DAYS;
+    state[f.date] = { reason: f.reason, streak, last: today, lastAlert: isQuiet ? lastAlert : today };
+    (isQuiet ? quiet : send).push({ ...f, streak });
+  }
+  return { send, quiet, state };   // 이번에 실패하지 않은 날짜(성공·보관 기한 지남)는 상태에서 빠진다
+}
+
+async function runExports(dates, source, today = kst()) {
+  const failures = [];
   for (const d of dates) {
     if (DRY) { const c = await countDay(d); log(`  (dry) ${d} DB ${c.rows}행 ${c.keywords}키워드`); continue; }
     try {
       const r = await exportDay(d, source);
       if (r.ok) log(`  ✅ ${d} ${r.rows}행 ${r.keywords}키워드 (복원 행 ${r.restored_rows_2026_11_21}) → ${(r.zst_bytes / 1024).toFixed(0)}KB, sha ${r.sha256.slice(0, 12)}…, ${r.sec}초`);
-      else { fail++; log(`  ❌ ${d} 대조 실패 — 받은 ${r.rows} / 다시 푼 ${r.backRows} / DB ${r.db} / sha ${r.shaOk ? '일치' : '불일치'} (파일 안 남김)`); }
-    } catch (e) { fail++; log(`  ❌ ${d} ${e.message}`); }
+      else { failures.push({ date: d, reason: 'verify mismatch' }); log(`  ❌ ${d} 대조 실패 — 받은 ${r.rows} / 다시 푼 ${r.backRows} / DB ${r.db} / sha ${r.shaOk ? '일치' : '불일치'} (파일 안 남김)`); }
+    } catch (e) { failures.push({ date: d, reason: reasonOf(e.message) }); log(`  ❌ ${d} ${e.message}`); }
   }
-  if (fail && !DRY) try { await notify('backup-fail', `플레이스 백업 실패 ${fail}일 — /var/log/blog-rank-scraper/place-backup.log`); } catch {}
-  return fail;
+  if (DRY) return 0;
+  if (source === 'daily') {
+    const { send, quiet, state } = decideFailAlerts(readFailState(), failures, today);
+    try { fs.writeFileSync(FAIL_STATE, JSON.stringify(state, null, 1)); } catch {}
+    if (quiet.length) log(`  알림 생략(같은 이유 ${FAIL_QUIET_STREAK}일 연속 → 주 1회): ${quiet.map((f) => `${f.date}(${f.streak}일째)`).join(', ')}`);
+    if (send.length) try { await notify('backup-fail', `플레이스 백업 실패 ${send.length}일(${send.map((f) => f.date.slice(5)).join(', ')}) — /var/log/blog-rank-scraper/place-backup.log${quiet.length ? ` · 반복 실패 ${quiet.length}일은 주 1회만 알림` : ''}`); } catch {}
+  } else if (failures.length) {
+    try { await notify('backup-fail', `플레이스 백업 실패 ${failures.length}일 — /var/log/blog-rank-scraper/place-backup.log`); } catch {}
+  }
+  return failures.length;
+}
+
+// 목록 축소 감시(2026-12-04): 오늘 행 수·100곳 이상 키워드 수가 7일 중앙값보다 30% 넘게 줄면 알린다.
+async function shrinkCheck(today, cur) {
+  let text = ''; try { text = fs.readFileSync(PLACE_LOG, 'utf8'); } catch (e) { log(`목록 축소 감시: 수집 로그를 못 읽음 — ${e.message}`); return; }
+  const rowsByDay = Object.fromEntries(Object.entries(cur).map(([d, c]) => [d, c.rows]));
+  const r = judgeShrink(today, rowsByDay, text);
+  log(`목록 축소 감시: 오늘 ${r.rows.toLocaleString()}행·100곳↑ ${r.ge100}개 / 7일 중앙값 ${r.rowsMed == null ? '-' : Math.round(r.rowsMed).toLocaleString()}행·${r.ge100Med == null ? '-' : r.ge100Med}개 (기준 ${r.base}일), 경보 ${r.alerts.length}`);
+  if (!r.alerts.length) return;
+  const msg = [`⚠ 플레이스 수집 목록이 평소보다 짧습니다(${today}):`, ...r.alerts.map((a) => `- ${a}`),
+    '네이버가 2쪽(51위~)을 덜 주는지 확인 필요 — /var/log/blog-rank-scraper/place-backup.log'].join('\n');
+  log('🔴', msg.split('\n').join(' '));
+  if (!DRY || process.env.NOTIFY_DRY === '1') { try { await notify('place-shrink', msg); } catch {} }
 }
 
 // 90일 지난 파일: meta sha256 을 다시 대조한 뒤에만 지운다(맞지 않으면 남기고 알린다)
@@ -230,6 +277,11 @@ function retention(today) {
     process.exitCode = await runExports(ds, 'baseline-2026-11-10') ? 1 : 0;
   } else if (arg('dates')) {
     process.exitCode = await runExports(arg('dates').split(','), 'manual') ? 1 : 0;
+  } else if (has('shrink-only')) {
+    // 시험용: 감시 판단만(백업·기록 없음). 예) NOTIFY_DRY=1 node tools/place_backup_watch.mjs --shrink-only --today=2026-11-27
+    const today = arg('today') || kst();
+    const days = []; for (let i = 7; i >= 0; i--) days.push(addDays(today, -i));
+    await shrinkCheck(today, await countRange(days));
   } else if (arg('verify')) {
     for (const d of arg('verify').split(',')) log(JSON.stringify(await verify(d)));
   } else {
