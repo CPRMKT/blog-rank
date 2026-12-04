@@ -38,7 +38,7 @@ const server = http.createServer((req, res) => {
         const sc = scenario(inp.query);
         if (op.operationName === 'getOpeningRestaurants') { out.push({ data: { openingRestaurants: { businesses: { total: 40, items: mkItems(1, 9, 'open') } } } }); continue; }
         hits.push({ kw: inp.query, start: inp.start, display: inp.display, own: !req.headers['x-direct'] && hits.filter((h) => h.kw === inp.query).length === 0 });
-        if (sc.slow && inp.start === 1 && hits.filter((h) => h.kw === inp.query).length === 1) await new Promise((r) => setTimeout(r, 9500));
+        if (sc.slow && inp.start === 1 && hits.filter((h) => h.kw === inp.query).length === 1) await new Promise((r) => setTimeout(r, 20000));
         if (sc.errAfter && inp.start > sc.errAfter) { status = 429; out.push({ errors: [{ message: 'too many' }] }); continue; }
         const end = Math.min(sc.total, inp.start + inp.display - 1, sc.cutAfter && inp.start > sc.cutAfter ? 0 : Infinity);
         const n = Math.max(0, end - inp.start + 1);
@@ -89,7 +89,7 @@ console.log('\n■ 즉시 조회(count=50)는 직접 요청 없음');
 { const r = await run('강남 맛집', 50);
   check(r.items.length === 50 && r.hits.length === 1, `50곳·직접 요청 0건 (${pg(r.meta)})`);
 }
-console.log('\n■ ⑤ 자체 응답이 늦을 때(9.5초)');
+console.log('\n■ ⑤ 자체 응답이 늦을 때(20초 — 대기 한도 8초를 확실히 넘김)');
 { const r = await run('느린 맛집');
   check(r.items.length === 300 && r.meta.pages[0].note === '응답 대기 초과', `start=1부터 직접 받아 300곳 (${pg(r.meta)})`);
 }
