@@ -87,12 +87,12 @@ if (STORE) {
     ok(!keys.some((k) => ['owner_id', 'place_id', 'id'].includes(k)), '응답에 내부 식별자(owner_id 등) 없음', keys.join(','));
 
     // 높이 메시지 이름 — 사양 이름이 실제로 배포돼 있는지 페이지 본문에서 확인한다.
-    // 2026-12-05 에 옛 이름을 지울 때 아래 '옛 이름' 검사 줄도 같이 지운다.
+    // 옛 이름(blogrank-embed-height)은 2026-12-04 승인으로 지웠다 — 다시 들어오지 않았는지 본다.
     {
       const page = await fetch(`${BASE}/api/embed?token=${encodeURIComponent(t1)}`, { signal: AbortSignal.timeout(30000) })
         .then((r) => r.text()).catch(() => '');
       ok(page.includes("'blog-rank:height'"), '높이 메시지 사양 이름(blog-rank:height) 들어 있음');
-      ok(page.includes("'blogrank-embed-height'"), '높이 메시지 옛 이름도 같이 보냄(2026-12-05 까지)');
+      ok(!page.includes("blogrank-embed-height"), '높이 메시지 옛 이름은 더 이상 보내지 않음');
       ok(page.includes('if (!h) return;'), '높이 0은 보내지 않음');
     }
 

@@ -227,6 +227,22 @@ export default async function handler(req, res) {
         blog_reviews: r.blogReviews ?? r.blog_reviews ?? null,
         saves: r.saves ?? r.save ?? null,
       }));
+      // keep_longer(크론 전용, 2026-12-04 승인): 같은 날 이미 더 긴 목록이 있으면 짧은 목록으로 덮어쓰지 않는다.
+      // 네이버가 2쪽 이상을 안 줘서 저녁 회차가 50곳만 받으면, 아침에 받은 300곳이 지워지던 것을 막는다.
+      // 기존 길이 = 그날 최대 순위(순위는 1부터 빈틈 없이 저장된다). 0곳 저장은 원래 수집기가 보류하므로 여기 오지 않는다.
+      if (data.keep_longer && isCron && rows.length > 0) {
+        const ownerQ = cronOwner ? `&owner_id=eq.${encodeURIComponent(cronOwner)}` : '';
+        const ex = await supaFetch(`/place_rankings?keyword=eq.${encodeURIComponent(data.keyword)}&checked_date=eq.${checkedDate}${ownerQ}&select=rank&order=rank.desc&limit=1`);
+        const existing = Array.isArray(ex) && ex.length ? Number(ex[0].rank) || 0 : 0;
+        if (existing > rows.length) {
+          return res.status(200).json({ ok: true, saved: 0, kept: 'existing', existing, incoming: rows.length });
+        }
+        const saved2 = await supaFetch('/rpc/save_place_rankings_atomic', {
+          method: 'POST',
+          body: JSON.stringify({ p_keyword: data.keyword, p_checked_date: checkedDate, p_owner: cronOwner || null, p_rows: rows }),
+        });
+        return res.status(200).json({ ok: true, saved: typeof saved2 === 'number' ? saved2 : rows.length, atomic: true, kept: 'new', existing, incoming: rows.length });
+      }
       const saved = await supaFetch('/rpc/save_place_rankings_atomic', {
         method: 'POST',
         body: JSON.stringify({ p_keyword: data.keyword, p_checked_date: checkedDate, p_owner: cronOwner || null, p_rows: rows }),
@@ -389,16 +405,32 @@ export default async function handler(req, res) {
       const since = new Date(Date.now() - days * 86400000).toISOString().slice(0, 10);
       const kws = Array.isArray(data.keywords) ? data.keywords : [];
       if (kws.length === 0) return res.status(200).json({ ok: true, result: {} });
+      // 2026-12-04: 끊긴 목록 표시용으로 50·100·…·250위와 그 다음 순위 행도 함께 받는다.
+      // 그날 목록이 N위(50의 배수, 300 미만)에서 끝났으면 cut[키워드][날짜]=N → 화면은 '-' 대신 "N위 밖(확인 불가)".
+      // (네이버는 50곳 단위로 주므로, 원래 짧은 목록은 50의 배수가 아닌 곳에서 끝난다. N곳짜리 진짜 목록이어도 "N위 밖"은 사실이다.)
+      const B = [50, 100, 150, 200, 250];
+      const RANKS = [1, ...B.flatMap((n) => [n, n + 1])].join(',');
       const all = await Promise.all(
         kws.map((k) =>
-          supaFetch(
-            `/place_rankings?keyword=eq.${encodeURIComponent(k)}&rank=eq.1&checked_date=gte.${since}&select=checked_date`
+          supaFetchAll(
+            `/place_rankings?keyword=eq.${encodeURIComponent(k)}&rank=in.(${RANKS})&checked_date=gte.${since}&select=checked_date,rank&order=checked_date.asc,rank.asc`
           ).catch(() => [])
         )
       );
       const out = {};
-      kws.forEach((k, i) => { out[k] = [...new Set((all[i] || []).map((r) => r.checked_date))]; });
-      return res.status(200).json({ ok: true, result: out });
+      const cut = {};
+      kws.forEach((k, i) => {
+        const rows = all[i] || [];
+        out[k] = [...new Set(rows.filter((r) => r.rank === 1).map((r) => r.checked_date))];
+        const has = {};
+        for (const r of rows) (has[r.checked_date] ||= new Set()).add(r.rank);
+        for (const d of out[k]) {
+          const s = has[d];
+          const n = B.filter((b) => s.has(b) && !s.has(b + 1)).pop();
+          if (n) (cut[k] ||= {})[d] = n;
+        }
+      });
+      return res.status(200).json({ ok: true, result: out, cut });
     }
 
     // 키워드의 최근 N일 순위 이력
@@ -751,16 +783,25 @@ export default async function handler(req, res) {
       if (!store) return res.status(200).json(DENY);
       const placeKws = (Array.isArray(pkRows) ? pkRows : []).map((r) => r.keyword);
       const pid = encodeURIComponent(String(store.place_id || ''));
-      let placeRows = [], collected = {};
+      let placeRows = [], collected = {}, cut = {};
       if (pid && placeKws.length) {
         const got = await Promise.all(placeKws.map((k) => supaFetch(
           `/place_rankings?place_id=eq.${pid}&keyword=eq.${encodeURIComponent(k)}&checked_date=gte.${since}&select=keyword,checked_date,rank,saves,visitor_reviews,blog_reviews&order=checked_date.desc`
         ).catch(() => [])));
         placeRows = got.flat().filter(Boolean);
-        const dates = await Promise.all(placeKws.map((k) => supaFetch(
-          `/place_rankings?keyword=eq.${encodeURIComponent(k)}&rank=eq.1&checked_date=gte.${since}&select=checked_date`
+        // 1위 행 = 그날 수집 있음. 50·100·…·250위와 그 다음 순위 행 = 그날 목록이 N위에서 끊겼는지(2026-12-04, 화면과 같은 규칙)
+        const B = [50, 100, 150, 200, 250];
+        const RANKS = [1, ...B.flatMap((n) => [n, n + 1])].join(',');
+        const dates = await Promise.all(placeKws.map((k) => supaFetchAll(
+          `/place_rankings?keyword=eq.${encodeURIComponent(k)}&rank=in.(${RANKS})&checked_date=gte.${since}&select=checked_date,rank&order=checked_date.asc,rank.asc`
         ).catch(() => [])));
-        placeKws.forEach((k, i) => { collected[k] = [...new Set((dates[i] || []).map((r) => r.checked_date))]; });
+        placeKws.forEach((k, i) => {
+          const rows = dates[i] || [];
+          collected[k] = [...new Set(rows.filter((r) => r.rank === 1).map((r) => r.checked_date))];
+          const has = {};
+          for (const r of rows) (has[r.checked_date] ||= new Set()).add(r.rank);
+          for (const d of collected[k]) { const n = B.filter((b) => has[d].has(b) && !has[d].has(b + 1)).pop(); if (n) (cut[k] ||= {})[d] = n; }
+        });
       }
       return res.status(200).json({
         ok: true,
@@ -768,6 +809,7 @@ export default async function handler(req, res) {
         placeKeywords: (Array.isArray(pkRows) ? pkRows : []).map((r) => ({ keyword: r.keyword, created_at: r.created_at })),
         placeRows,
         collected,
+        cut,
         blogKeywords: (Array.isArray(bkRows) ? bkRows : []).map((r) => r.keyword),
         blogRows: (Array.isArray(blogRank) ? blogRank : []).map((r) => ({ keyword: r.keyword, checked_date: r.checked_date, rank: r.rank, matches: r.matches })),
       });

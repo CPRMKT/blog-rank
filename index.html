@@ -327,6 +327,8 @@ td.bt-pre{background:var(--surface-2,#f7f8fa);opacity:.55}
 .pt-day-body{display:flex;flex-direction:column;align-items:center;line-height:1.3}
 .pt-rank{font-weight:600;font-variant-numeric:tabular-nums;font-size:13px;color:var(--ink)}
 .pt-rank.none{color:var(--faint);font-weight:500;font-size:12px}
+.pt-cut{display:inline-block;font-size:10.5px;font-weight:600;color:var(--muted);line-height:1.25;text-align:center;white-space:nowrap;border-bottom:1px dashed var(--faint)}
+.pt-cut small{display:block;font-size:9.5px;font-weight:500;color:var(--faint)}
 .pt-day.today .pt-rank{color:var(--brand-ink);font-weight:700}
 /* 순위 변동(한국 증시 관례): 상승(숫자↓)=빨강 ▲, 하락(숫자↑)=파랑 ▼, 변동없음=회색 */
 .pt-chg{display:inline-block;font-size:9px;font-weight:700;margin-top:2px;padding:0 5px;border-radius:8px;line-height:1.5}
@@ -1229,7 +1231,7 @@ td.bt-pre{background:var(--surface-2,#f7f8fa);opacity:.55}
         <div class="notice" style="font-size:12px;color:var(--muted);line-height:1.7;padding:14px 16px;background:var(--surface-3);border:1px solid var(--line);border-radius:var(--r-card);margin-top:var(--sp-2)">
           플레이스 순위는 매일 새벽·저녁에 자동 수집됩니다. 카드의 <b>새로고침(⟳)</b> 또는 <b>지금 수집</b>으로 오늘 순위를 즉시 반영합니다.<br>
           기본 <b>최근 12일</b>(6일 × 2줄)을 보여주며, <b>더보기(▼)</b>로 최근 30일까지 펼칠 수 있습니다. 저장수는 네이버 표기 기준(100·1,000 단위 반올림)입니다.<br>
-          날짜 칸 표시: <b>숫자</b> 순위 · <b>-</b> 수집은 됐지만 300위 안에 없음(미노출) · <b>보류</b> 네이버가 빈 응답을 보내 저장을 보류함 · <b>오늘 미수집</b> 오늘 차례가 오기 전에 배치가 끝남 · <b style="color:#b91c1c">오류 제외</b> 수집했지만 수집 오류로 판정돼 버린 값 · <b>확인 중</b> 수집 오류인지 확인 중인 값 · <b>수집 안 됨</b> 그날 수집 기록 자체가 없음· <b>수집 안 됨</b> 그날 수집 기록 자체가 없음(순위가 없었다는 뜻이 아닙니다).
+          날짜 칸 표시: <b>숫자</b> 순위 · <b>-</b> 수집은 됐지만 300위 안에 없음(미노출) · <b>보류</b> 네이버가 빈 응답을 보내 저장을 보류함 · <b>오늘 미수집</b> 오늘 차례가 오기 전에 배치가 끝남 · <b style="color:#b91c1c">오류 제외</b> 수집했지만 수집 오류로 판정돼 버린 값 · <b>확인 중</b> 수집 오류인지 확인 중인 값 · <b>N위 밖(확인 불가)</b> 그날 네이버가 N위까지만 보내 줘서 그 아래(N+1~300위)는 확인하지 못함 · <b>수집 안 됨</b> 그날 수집 기록 자체가 없음(순위가 없었다는 뜻이 아닙니다).
         </div>
       </div>
     </div>
@@ -2861,6 +2863,9 @@ function srCompetition(vol,places){
   if(places<200||ratio<0.1) return {lv:'중',verdict:'보통',cls:''};
   return {lv:'상',verdict:'경쟁 치열',cls:'sr-badv'};
 }
+// 끊긴 목록: 행 수가 50의 배수이고 300 미만이면 네이버가 그 위치까지만 보내 준 것으로 본다(2026-12-04).
+// 그 경우 노출 매장 수·경쟁 강도·'300위 밖' 판정은 사실과 다를 수 있으므로 판정을 보류한다.
+const srCutN=(n)=>(n>0&&n<300&&n%50===0)?n:0;
 
 async function srRun(){
   const sel=document.getElementById('srStoreSel');
@@ -2938,6 +2943,16 @@ async function srRun(){
     renderS1();
 
     // ── C. 섹션 4: 추적 키워드 진단(룰) ──
+    // 키워드별 가장 최근 수집일의 목록이 끊겼는지(N위까지만 받음) — 끊겼으면 '300위 밖·교체 검토'로 판정하지 않는다
+    let kwCut={};
+    if(kws.length){
+      try{
+        const cr=await dbCall('get_place_collected_dates',{keywords:kws,days:31});
+        const dm=(cr&&cr.result)||{}, cm=(cr&&cr.cut)||{};
+        for(const k of kws){ const ds=(dm[k]||[]).slice().sort(); const last=ds[ds.length-1]; if(last&&cm[k]&&cm[k][last]) kwCut[k]=cm[k][last]; }
+      }catch(e){}
+      if(!alive()) return;
+    }
     if(!kws.length){
       set('srS4','<div class="sr-desc">아직 추적 키워드가 없습니다. <b>플레이스 순위 추적</b> 탭에서 키워드를 등록하면 다음날부터 순위가 수집되고, 이 리포트의 진단도 채워집니다.</div>');
       acts.push({p:2,t:'<b>추적 키워드 등록</b> — 아래 추천 키워드부터 플레이스 순위 추적 탭에 등록하세요.'});
@@ -2945,18 +2960,19 @@ async function srRun(){
       const rows=kws.map(k=>{
         const row=latestByKw[k]; const rank=row?row.rank:null; const v=volOf(k);
         let verdict,cls;
-        if(rank==null){ verdict='미노출 — 교체 검토'; cls='sr-badv'; }
+        if(rank==null&&kwCut[k]){ verdict='판정 보류 — 최근 수집 목록이 '+kwCut[k]+'위까지만 있음'; cls='sr-mutev'; }
+        else if(rank==null){ verdict='미노출 — 교체 검토'; cls='sr-badv'; }
         else if(rank>50){ verdict='순위 낮음 — 보강 필요'; cls='sr-badv'; }
         else if(rank>10){ verdict='중위권 — 상승 여지'; cls=''; }
         else { verdict='상위권 — 유지'; cls='sr-good'; }
-        if(v===0&&rank==null){ verdict='미노출·수요 낮음 — 교체 검토'; }
-        return {k,rank,v,verdict,cls};
+        if(v===0&&rank==null&&!kwCut[k]){ verdict='미노출·수요 낮음 — 교체 검토'; }
+        return {k,rank,v,verdict,cls,cut:rank==null?(kwCut[k]||0):0};
       });
-      const bad=rows.filter(r=>r.rank==null).length, low=rows.filter(r=>r.rank!=null&&r.rank>50).length;
+      const bad=rows.filter(r=>r.rank==null&&!r.cut).length, low=rows.filter(r=>r.rank!=null&&r.rank>50).length;
       if(bad) acts.push({p:3,t:'<b>미노출 키워드 '+bad+'개 교체 검토</b> — 검색량 있는 추천 키워드로 바꿔 등록하세요.'});
       if(low) acts.push({p:4,t:'<b>50위 밖 키워드 '+low+'개</b> — 플레이스 정보(사진·메뉴·소식)와 리뷰를 보강하세요.'});
       set('srS4','<table class="sr-tbl"><tr><th>키워드</th><th>월 검색량</th><th>현재 순위</th><th>진단</th></tr>'
-        +rows.map(r=>'<tr><td>'+escapeHtml(r.k)+'</td><td>'+(r.v?srFmt(r.v):'<span class="sr-mutev">10 미만</span>')+'</td><td>'+(r.rank==null?'<span class="sr-mutev">300위 밖</span>':r.rank+'위')+'</td><td class="'+r.cls+'">'+r.verdict+'</td></tr>').join('')
+        +rows.map(r=>'<tr><td>'+escapeHtml(r.k)+'</td><td>'+(r.v?srFmt(r.v):'<span class="sr-mutev">10 미만</span>')+'</td><td>'+(r.rank==null?(r.cut?'<span class="sr-mutev" title="네이버가 '+r.cut+'위까지만 보내 줘서 그 아래는 확인하지 못했습니다">'+r.cut+'위 밖(확인 불가)</span>':'<span class="sr-mutev">300위 밖</span>'):r.rank+'위')+'</td><td class="'+r.cls+'">'+r.verdict+'</td></tr>').join('')
         +'</table>');
     }
 
@@ -2984,8 +3000,9 @@ async function srRun(){
         if(!alive()) return;
         if(!snap){ s3Rows[k]={fail:true}; renderS3(); continue; }
         const places=snap.rows.length;
-        const comp=srCompetition(volOf(k),places);
-        s3Rows[k]={placesTxt:places>=300?'300+':String(places),comp};
+        const cutN=srCutN(places);
+        const comp=cutN?{lv:'-',verdict:'판정 보류',cls:'sr-mutev'}:srCompetition(volOf(k),places);
+        s3Rows[k]={placesTxt:cutN?'<span title="네이버가 '+cutN+'위까지만 보내 줘서 실제 노출 매장 수를 알 수 없습니다">'+cutN+'+ <span class="sr-mutev">(확인 불가)</span></span>':places>=300?'300+':String(places),comp};
         // 우리 매장이 이 목록에 있으면 리뷰 수 확보(신규 매장 대비)
         const mine=snap.rows.find(r=>String(r.place_id)===String(store.place_id));
         if(mine&&(ourVisitor==null)){ ourVisitor=mine.visitor_reviews; ourBlog=mine.blog_reviews; ourSaves=mine.saves; ourRevDate=null; renderS1(); }  // 최신 스냅샷 값 = 날짜 표시 불필요
@@ -3061,10 +3078,11 @@ async function srRun(){
           const nmH=/^\d+$/.test(pid)?'<a class="sr-plink" href="https://m.place.naver.com/restaurant/'+pid+'/home" target="_blank" rel="noopener">'+nm+'</a>':nm;
           return '<tr class="'+(ours?'sr-ours':'')+'"><td>'+(r.rank!=null?r.rank+'위 ':'')+nmH+'</td><td style="font-weight:600;color:var(--muted);font-size:12px">'+escapeHtml(r.category||'-')+'</td><td>'+(r.visitor_reviews==null?'-':srFmt(r.visitor_reviews))+'</td><td>'+(r.blog_reviews==null?'-':srFmt(r.blog_reviews))+'</td><td>'+(r.saves==null?'-':srFmt(r.saves))+'</td></tr>';
         };
-        set('srS7','<div class="sr-desc">「'+escapeHtml(mainKw)+'」 검색 시 함께 노출되는 상위 매장입니다. 손님은 이 목록 안에서 비교하고 고릅니다.</div>'
+        const cut7=srCutN(snap.rows.length);
+        set('srS7','<div class="sr-desc">「'+escapeHtml(mainKw)+'」 검색 시 함께 노출되는 상위 매장입니다. 손님은 이 목록 안에서 비교하고 고릅니다.'+(cut7?' <span class="sr-mutev">(상위 '+cut7+'곳 기준 — 이 날 목록은 '+cut7+'위까지만 받았습니다)</span>':'')+'</div>'
           +'<table class="sr-tbl"><tr><th>매장</th><th>카테고리</th><th>방문자리뷰</th><th>블로그리뷰</th><th>저장수</th></tr>'
           +comp.map(r=>rowH(r,false)).join('')+(mine?rowH(mine,true):'')
-          +'</table>'+(mine?'':'<div class="sr-desc" style="margin-top:8px">우리 매장은 이 키워드 300위 안에 없습니다.</div>'));
+          +'</table>'+(mine?'':cut7?'<div class="sr-desc" style="margin-top:8px">이 날 목록은 '+cut7+'위까지만 받았습니다. 우리 매장은 '+cut7+'위 안에 없습니다('+(cut7+1)+'위 아래는 확인 불가).</div>':'<div class="sr-desc" style="margin-top:8px">우리 매장은 이 키워드 300위 안에 없습니다.</div>'));
       }
 
       // ── G. 섹션 5: 점검표(룰) ──
@@ -4658,6 +4676,7 @@ const ptQueue=[]; let ptQBusy=false;
 const ptFailedKw=new Set();  // "storeId|키워드" — 수집 최종 실패(오늘 칸 "재시도 대기")
 let ptHeldKw=new Set();     // 키워드 — 오늘 배치가 0곳 응답을 받아 저장 보류(오늘 칸 "보류")
 let ptNotRunKw=new Set();   // 키워드 — 오늘 배치가 시도조차 못 함(중단). '-'(미노출)와 구분해 "오늘 미수집"
+let ptCut={};               // 키워드 -> {날짜: N} 그날 목록이 N위(50의 배수, 300 미만)에서 끊김 → '-' 대신 "N위 밖(확인 불가)"
 let ptCollected={};         // 키워드 -> Set(수집 기록이 있는 날짜). 우리 매장 행이 없는 날이
                             // '정상 미노출'인지 '수집 기록 없음'인지 가르는 유일한 근거다.
 const ptRetryCnt={};         // key -> 자동 재시도 횟수(최대 3회, 이후엔 새벽 크론이 채움)
@@ -4921,7 +4940,7 @@ async function ptLoad(){
     const rr=await dbCall('get_store_place_rankings',{place_id:st.place_id,keywords:ptKeywords,days:PT_DAYS_EXPANDED+1});
     ptRows=(rr&&rr.result)?rr.result:[];
     await ptLoadCollected();
-  }else{ ptRows=[]; ptCollected={}; }
+  }else{ ptRows=[]; ptCollected={}; ptCut={}; }
   await ptEnsureBlogData(ptStoreId);   // 같은 매장 블로그 순위 저장분 로드(옆 패널용)
   ptRenderCards();
   loadPtVolumes(ptKeywords);   // 월검색량 비동기 로드 후 재렌더
@@ -4937,12 +4956,13 @@ async function ptLoad(){
 
 // 키워드별 '그날 수집이 있었는지' 로드. 실패하면 비워 둔다(= 전부 "수집 기록 없음"으로 보수적 표시).
 async function ptLoadCollected(){
-  ptCollected={};
+  ptCollected={}; ptCut={};
   if(!ptKeywords.length) return;
   try{
     const r=await dbCall('get_place_collected_dates',{keywords:ptKeywords,days:PT_DAYS_EXPANDED+1});
     const m=(r&&r.result)||{};
     for(const k of ptKeywords) ptCollected[k]=new Set(m[k]||[]);
+    ptCut=(r&&r.cut)||{};
   }catch(e){ for(const k of ptKeywords) ptCollected[k]=new Set(); }
 }
 
@@ -5241,6 +5261,7 @@ function ptRenderCards(){
         else inner=`<div class="pt-day-body"><span class="pt-nocollect" title="이 날은 수집 기록이 없습니다 — 순위가 없었다는 뜻이 아닙니다">수집 안 됨</span></div>`;  // 가짜 미노출 방지
         if(disc) anyDisc=true;
       }
+      else if(!row && ptCut[kw] && ptCut[kw][d]){ const n=ptCut[kw][d]; inner=`<div class="pt-day-body"><span class="pt-cut" title="이 날은 네이버가 ${n}위까지만 보내 줘서 ${n+1}~300위는 확인하지 못했습니다 — 300위 밖이라는 뜻이 아닙니다">${n}위 밖<small>(확인 불가)</small></span></div>`; }  // 끊긴 목록: '-'(300위 밖)로 보이면 안 됨
       else if(!row){ inner=`<div class="pt-day-body"><span class="pt-rank none">-</span></div>`; }  // 수집은 됐고 300위 안에 없음 = 정상 미노출
       else{
         // 변동 기준: 전체 30일 범위에서 더 오래된, 데이터 있는 가장 가까운 날(prior)

@@ -85,11 +85,9 @@ td.r{text-align:right;font-variant-numeric:tabular-nums;font-weight:700;color:va
     // 0은 보내지 않는다. 부모 페이지가 아직 그려지는 중일 때 0이 측정된 적이 있고(2026-11-16 확인),
     // 부모가 그 값을 그대로 쓰면 틀이 접혀서 아무것도 안 보인다. 0이면 직전 높이를 그대로 둔다.
     if (!h) return;
-    // 사양 이름은 'blog-rank:height' 다. 옛 이름 'blogrank-embed-height' 를 이미 듣고 있는 쪽이
-    // 있을 수 있어 2026-12-05 까지 두 이름을 같이 보낸다. 그 날짜가 지나면 아래 옛 이름 줄만 지운다.
+    // 사양 이름은 'blog-rank:height' 하나다. 옛 이름은 2026-12-05 까지 같이 보내다가 승인(2026-12-04) 후 지웠다.
     // (기록: docs/embed-2026-11.md)
     try{ parent.postMessage({ type: 'blog-rank:height', height: h }, parentOrigin); }catch(e){}
-    try{ parent.postMessage({ type: 'blogrank-embed-height', height: h }, parentOrigin); }catch(e){}
   }
 
   var KST = function(d){ return new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Seoul'}).format(d); };
@@ -122,6 +120,7 @@ td.r{text-align:right;font-variant-numeric:tabular-nums;font-weight:700;color:va
           inner = '<div class="rk'+(row.rank<=3?' t1':'')+'">'+row.rank+'</div>'+chg;
         } else if(created && d < created){ inner = '';
         } else if(!got[d]){ inner = '<span class="nc" title="그날 수집 기록이 없습니다">수집 안 됨</span>';
+        } else if(((j.cut||{})[k.keyword]||{})[d]){ var cn=j.cut[k.keyword][d]; inner = '<span class="nc" title="이 날은 네이버가 '+cn+'위까지만 보내 줘서 그 아래는 확인하지 못했습니다">'+cn+'위 밖<br>(확인 불가)</span>';
         } else { inner = '<div class="none">-</div>'; }
         h += '<div class="d"><div class="dt">'+wd(d)+'</div>'+inner+'</div>';
       });
@@ -143,7 +142,7 @@ td.r{text-align:right;font-variant-numeric:tabular-nums;font-weight:700;color:va
       });
       h += '</tbody></table></div>';
     }
-    h += '<div class="note">순위는 매일 새벽·저녁 자동 수집분입니다. <b>수집 안 됨</b>은 그날 수집 기록이 없다는 뜻이고, <b>-</b>는 수집은 됐지만 노출되지 않았다는 뜻입니다.</div>';
+    h += '<div class="note">순위는 매일 새벽·저녁 자동 수집분입니다. <b>수집 안 됨</b>은 그날 수집 기록이 없다는 뜻이고, <b>-</b>는 수집은 됐지만 300위 안에 노출되지 않았다는 뜻이고, <b>N위 밖(확인 불가)</b>는 그날 네이버가 N위까지만 보내 줘서 그 아래를 확인하지 못했다는 뜻입니다.</div>';
     root.innerHTML = h;
     tellHeight();
   }
