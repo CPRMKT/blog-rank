@@ -45,6 +45,17 @@ const RETRY_FILE = `${LOG_DIR}/place-held-retry.json`;
 const HELD_RETRY_MAX = parseInt(process.env.PLACE_HELD_RETRY_MAX || '8', 10);
 function retryUsed(date) { try { const j = JSON.parse(fs.readFileSync(RETRY_FILE, 'utf8')); return j.date === date ? j.n : 0; } catch { return 0; } }
 function retryAdd(date) { const n = retryUsed(date) + 1; try { fs.writeFileSync(RETRY_FILE, JSON.stringify({ date, n })); } catch {} return n; }
+// 키워드별 목록 기록(2026-12-04 승인): 요청별 상태코드·받은 개수·네이버 전체 개수, 그리고 저장 결과
+// (이번 목록 저장 / 같은 날 더 긴 목록 유지). 어느 회차 목록이 그날 기록으로 남았는지 여기서 확인한다.
+const listLogFile = (date) => `${LOG_DIR}/place-list-${date}.jsonl`;
+function recordList(date, o) {
+  try { fs.appendFileSync(listLogFile(date), JSON.stringify({ t: new Date().toISOString(), ...o }) + '\n'); } catch {}
+}
+// 저장(같은 날 더 긴 목록이 있으면 유지). 반환: { saved, kept: 'new'|'existing', existing }
+async function saveList(keyword, owner_id, date, rows, label) {
+  const r = await dbSaveWithRetry('save_place_rankings', { keyword, owner_id, checked_date: date, rows, keep_longer: true }, label);
+  return { kept: (r && r.kept) || 'new', existing: (r && r.existing) || 0 };
+}
 
 // 키워드별 마지막 수집일. 파일이 없으면 기존 로그에서 복원한다(첫 실행에도 정렬이 되도록).
 function loadLastCollected() {
@@ -173,11 +184,15 @@ async function main() {
 
     const today = kstDate();
     const lastMapPeek = loadLastCollected();   // 카나리 실패 시 '오늘 미수집' 판정에 쓴다
+    let lastMeta = null;                        // 마지막 scrapeOnce 의 요청 기록(상태코드·개수·전체 수)
+    const slot = RUN_LIMIT_BASE === EVENING_LIMIT_MS ? 'pm' : 'am';
     const scrapeOnce = async (keyword) => {
+      lastMeta = null;
       const endpoint = `${SCRAPER}/place-search?keyword=${encodeURIComponent(keyword)}&count=300`;
       const resp = await fetch(endpoint, { headers: { Authorization: `Bearer ${SCRAPER_KEY}` } });
       const data = await resp.json();
       if (!resp.ok) throw new Error(data.error || `스크래퍼 ${resp.status}`);
+      lastMeta = data.meta || null;
       return data.items || [];
     };
     // ── 카나리 ── 저장하지 않는다. 한 건이라도 기준을 넘으면 통과.
@@ -279,10 +294,12 @@ async function main() {
                 await sleep(KEYWORD_DELAY_MS);
                 const r = await scrapeOnce(h.keyword);
                 if (r.length === 0) { log(`  ⚠ "${h.keyword}" 대기 후에도 0곳 — 보류 유지`); continue; }
+                const sv = [];
                 for (const owner_id of h.owners) {
-                  await dbSaveWithRetry('save_place_rankings', { keyword: h.keyword, owner_id, checked_date: today, rows: r }, `"${h.keyword}"`);
+                  sv.push(await saveList(h.keyword, owner_id, today, r, `"${h.keyword}"`));
                   summary.saved++;
                 }
+                recordList(today, { kw: h.keyword, run: slot, via: 'retry', got: r.length, total: lastMeta && lastMeta.total, cut: lastMeta && lastMeta.cut, pages: lastMeta && lastMeta.pages, keptNew: sv.filter((x) => x.kept === 'new').length, keptExisting: sv.filter((x) => x.kept === 'existing').length, existing: Math.max(0, ...sv.map((x) => x.existing)) });
                 lastMap[h.keyword] = today;
                 summary.zeroHeld--;
                 summary.heldKws = summary.heldKws.filter((k) => k !== h.keyword);
@@ -304,6 +321,7 @@ async function main() {
             summary.heldKws.push(keyword);
             if (zeroStreak > 0 && zeroStreak < ZERO_STREAK_LIMIT) streakHeld.push({ keyword, owners });
             log(`  ⚠ "${keyword}" 0곳 응답(기존 ${prev.checked_date} ${prevRows.length}곳 이력) → 저장 보류·스냅샷 보존`);
+            recordList(today, { kw: keyword, run: slot, via: 'main', got: 0, held: true, total: lastMeta && lastMeta.total, pages: lastMeta && lastMeta.pages });
             logFail('place', keyword, `0곳 응답 — 저장 보류(기존 ${prev.checked_date} ${prevRows.length}곳 보존)`);
             await sleep(KEYWORD_DELAY_MS);
             continue;
@@ -311,21 +329,31 @@ async function main() {
         }
         // 자체점검③: 결과가 비정상적으로 적으면(축소 변형 응답, "사직역 맛집" 64곳 사건) 1회 재수집해서 큰 쪽 채택
         if (items.length > 0 && items.length < 100) {
+          const meta1 = lastMeta;
           await sleep(RETRY_DELAY_MS);
           try {
             const again = await scrapeOnce(keyword);
             if (again.length > items.length * 1.5) {
               log(`  ⚠ "${keyword}" 결과 ${items.length}곳 → 재수집 ${again.length}곳 (축소 응답 감지, 큰 쪽 채택)`);
               items = again;
-            }
-          } catch { /* 재수집 실패 시 1차 결과 유지 */ }
+            } else lastMeta = meta1;   // 기록은 채택한 쪽 기준
+          } catch { lastMeta = meta1; /* 재수집 실패 시 1차 결과 유지 */ }
         }
-        // 이 키워드를 추적하는 각 계정에 대해 owner별로 저장
+        // 이 키워드를 추적하는 각 계정에 대해 owner별로 저장. 같은 날 더 긴 목록이 있으면 그 목록을 유지한다.
+        const sv = [];
         for (const owner_id of owners) {
-          await dbSaveWithRetry('save_place_rankings', { keyword, owner_id, checked_date: today, rows: items }, `"${keyword}"`);
+          sv.push(await saveList(keyword, owner_id, today, items, `"${keyword}"`));
           summary.saved++;
         }
-        log(`  • "${keyword}" → ${items.length}곳 × 계정 ${owners.length}개 저장`);
+        const keptEx = sv.filter((x) => x.kept === 'existing');
+        recordList(today, { kw: keyword, run: slot, via: 'main', got: items.length, total: lastMeta && lastMeta.total, cut: lastMeta && lastMeta.cut, pages: lastMeta && lastMeta.pages, keptNew: sv.length - keptEx.length, keptExisting: keptEx.length, existing: Math.max(0, ...sv.map((x) => x.existing)) });
+        if (keptEx.length === 0) {
+          log(`  • "${keyword}" → ${items.length}곳 × 계정 ${owners.length}개 저장`);
+        } else {
+          // 기록 줄 형식: 감시(place_shrink)가 '그날 남은 목록 길이'를 읽는다 → "기존 N곳 유지"
+          const ex = Math.max(...keptEx.map((x) => x.existing));
+          log(`  • "${keyword}" → 이번 ${items.length}곳, 같은 날 기존 ${ex}곳 유지 × 계정 ${keptEx.length}개${sv.length > keptEx.length ? ` (나머지 ${sv.length - keptEx.length}개 계정은 이번 목록 저장)` : ''}`);
+        }
         lastMap[keyword] = today;   // 다음 회차 정렬 기준
       } catch (e) {
         summary.errors++;

@@ -2,7 +2,7 @@
 import express from 'express';
 import fs from 'fs';
 import { scrapeBlogTab, scrapeBlogRank, initBrowser, closeBrowser } from './scraper.js';
-import { scrapePlaceSearch } from './placeSearch.js';
+import { scrapePlaceSearchDetailed } from './placeSearch.js';
 
 const PORT = parseInt(process.env.PORT || '8080', 10);
 const API_KEY = process.env.SCRAPER_API_KEY;
@@ -108,15 +108,16 @@ app.get('/place-search', async (req, res) => {
     // 브라우저 경합으로 전부 느려져 다 같이 타임아웃 나는 연쇄(키워드 연속등록 사건)를 차단.
     // 하드 타임아웃(90초): 병리적 무한대기에도 체인이 막히지 않게.
     const job = () => Promise.race([
-      scrapePlaceSearch(keyword, count),
+      scrapePlaceSearchDetailed(keyword, count),
       new Promise((_, rej) => setTimeout(() => rej(new Error('scan hard-timeout 90s')), 90000)),
     ]);
     const p = placeQueue.then(job, job);
     placeQueue = p.then(() => {}, () => {});
-    const items = await p;
-    console.log(`[place-search] "${keyword}" count=${count} → ${items.length}곳 (${Date.now() - t0}ms, 대기포함)`);
+    const { items, meta } = await p;
+    console.log(`[place-search] "${keyword}" count=${count} → ${items.length}곳 (${Date.now() - t0}ms, 대기포함) 요청 ${meta.pages.map((x) => `${x.src}@${x.start}:${x.status}/${x.got}`).join(' ')} 전체 ${meta.total ?? '?'}`);
     res.json({
       items,
+      meta,   // 요청별 상태코드·받은 개수·네이버 전체 개수(기록용)
       total: items.length,
       method: 'playwright',
       elapsedMs: Date.now() - t0,

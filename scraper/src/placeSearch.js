@@ -50,7 +50,35 @@ function listPath(keyword) {
 }
 
 
+// 깊은 요청(101위~) 한 번에 받을 개수. 2026-12-04 승인(A안): 네이버가 2쪽 이상 요청에 별도 한도를 둔 것으로 보여
+// (10/06~ 회차 앞 키워드만 300곳), 50곳씩 5번 → 100곳씩 2번으로 줄인다. 1~100위는 페이지가 스스로 받은 응답을 쓴다.
+const DEEP_PAGE = Math.min(100, Math.max(50, parseInt(process.env.PLACE_DEEP_PAGE || '100', 10)));
+// 되돌리기 스위치: PLACE_OWN_FIRST=0 이면 예전 방식(start=1부터 50곳씩 직접 요청)으로 돈다.
+const OWN_FIRST = process.env.PLACE_OWN_FIRST !== '0';
+
+// 목록 op 응답에서 순위 목록 본체(items + total)를 찾는다. 광고(ad*) 컨테이너·필터 목록은 뺀다.
+// 반환: { total, rawLen } — rawLen=본체 items 길이(광고 제외 전 원시 개수, 다음 start 계산용)
+export function mainListOf(opResult) {
+  let best = null;
+  (function dig(o, key) {
+    if (!o || typeof o !== 'object') return;
+    if (Array.isArray(o)) { for (const e of o) dig(e, key); return; }
+    if (Array.isArray(o.items) && !/ad/i.test(key || '') && !/filter/i.test(key || '')) {
+      const t = o.total != null && /^\d+$/.test(String(o.total)) ? Number(o.total) : null;
+      if (!best || o.items.length > best.rawLen) best = { total: t, rawLen: o.items.length };
+    }
+    for (const k in o) if (k !== 'items' && o[k] && typeof o[k] === 'object') dig(o[k], k);
+  })(opResult && opResult.data, '');
+  return best || { total: null, rawLen: 0 };
+}
+
 export async function scrapePlaceSearch(keyword, count = 50, budgetMs = 50000) {
+  return (await scrapePlaceSearchDetailed(keyword, count, budgetMs)).items;
+}
+
+// items 와 함께 meta(요청별 상태코드·받은 개수·전체 개수)를 돌려준다. meta 는 기록용이며 순위 값에는 영향 없음.
+export async function scrapePlaceSearchDetailed(keyword, count = 50, budgetMs = 50000) {
+  const meta = { pages: [], total: null, own: false };
   const b = await initBrowser();
   const context = await b.newContext({
     userAgent: MOBILE_UA,
@@ -122,6 +150,9 @@ export async function scrapePlaceSearch(keyword, count = 50, budgetMs = 50000) {
   // GraphQL 요청 템플릿(쿼리·헤더·쿠키) 캡처 → 이후 start 오프셋만 바꿔 직접 호출.
   // 모바일 스크롤 UI는 ~110위에서 자동로딩을 멈추지만, GraphQL은 start로 300위까지 페이지네이션됨.
   let cap = null;
+  let capReq = null;
+  let ownResolve;
+  const ownP = new Promise((r) => { ownResolve = r; });   // 채택한 요청에 대한 페이지 자체 응답 { status, json }
   const seenOps = new Set();   // 실패 시 "무엇을 봤는지"를 로그에 남기기 위해 모아 둔다
   page.on('request', (req) => {
     if (cap) return;
@@ -132,11 +163,21 @@ export async function scrapePlaceSearch(keyword, count = 50, budgetMs = 50000) {
     for (const n of v.ops) seenOps.add(n);
     if (!v.accept) return;
     cap = { url: req.url(), headers: req.headers(), body: pd };
+    capReq = req;
   });
+  // 페이지가 스스로 보낸 목록 요청(채택한 그 요청)의 응답만 받아 둔다 — 네이버로 추가 요청 없음.
+  page.on('response', async (res) => {
+    if (!capReq || res.request() !== capReq) return;
+    let json = null;
+    try { json = JSON.parse(await res.text()); } catch {}
+    ownResolve({ status: res.status(), json });
+  });
+  page.on('requestfailed', (req) => { if (capReq && req === capReq) ownResolve({ status: 0, json: null }); });
 
   try {
     const path = listPath(keyword);
-    const url = `https://m.place.naver.com/${path}/list?query=${encodeURIComponent(keyword)}`;
+    // PLACE_LIST_BASE: 시험(tests/own_first.test.mjs 의 로컬 모의 서버)용. 평소엔 비워 둔다.
+    const url = `${process.env.PLACE_LIST_BASE || 'https://m.place.naver.com'}/${path}/list?query=${encodeURIComponent(keyword)}`;
     const nav = await page.goto(url, { waitUntil: 'commit', timeout: 45000 });
     const navStatus = nav ? nav.status() : 0;
     // 고정 2.5초 대기. 이 대기가 키워드 사이 간격 역할도 해서, 캡처 즉시 진행으로 줄이면
@@ -171,31 +212,66 @@ export async function scrapePlaceSearch(keyword, count = 50, budgetMs = 50000) {
       } catch {}
     }
 
-    // start=1,51,101…로 올리며 GraphQL 직접 호출. count 도달 or 2회 연속 신규 없음 → 종료.
     const t0 = Date.now();
-    const PAGE = 50;
+    const capBody = JSON.parse(cap.body);
+    const capArr = Array.isArray(capBody) ? capBody : [capBody];
+    const listIdx = capArr.findIndex((op) => isListOp(op));
+    // 첫 페이지부터 입력 자리를 못 찾으면 스크랩 실패다. 0곳으로 위장하면 기존 스냅샷이
+    // 0으로 덮이거나 화면에 가짜 미노출이 뜬다 → 명시적 에러로 올린다.
+    if (listIdx < 0) throw new Error('목록 GraphQL 입력 없음(요청 캡처 오류)');
+
+    // ① 페이지가 스스로 받은 목록(보통 1~100위)을 그대로 쓴다. 신규 오픈 모듈 등 다른 op 은 보지 않는다
+    //    (채택한 요청의 '목록 op' 자리 응답만 읽는다 — 10/30~11/09 오염 재발 방지).
+    let nextStart = 1;
+    if (OWN_FIRST) {
+      const own = await Promise.race([ownP, new Promise((r) => setTimeout(() => r(null), 8000))]);
+      const ownInp = findInput(capArr[listIdx].variables) || {};
+      const ownStart = Number(ownInp.start) || 1;
+      if (own && own.json && ownStart === 1) {
+        const opRes = Array.isArray(own.json) ? own.json[listIdx] : own.json;
+        const ml = mainListOf(opRes);
+        const before = items.length;
+        if (opRes) walk(opRes, '');
+        const got = items.length - before;
+        meta.own = true;
+        meta.total = ml.total;
+        meta.pages.push({ src: 'own', start: ownStart, display: Number(ownInp.display) || null, status: own.status, raw: ml.rawLen, got, total: ml.total });
+        if (ml.rawLen > 0) nextStart = ownStart + ml.rawLen;
+        // 목록이 원래 짧아 끝까지 받았으면(받은 원시 개수 < 요청 개수, 또는 total 도달) 더 요청하지 않는다
+        const disp = Number(ownInp.display) || 0;
+        if (ml.rawLen > 0 && ((disp && ml.rawLen < disp) || (ml.total != null && nextStart > ml.total))) nextStart = Infinity;
+      } else {
+        meta.pages.push({ src: 'own', start: ownStart, display: Number(ownInp.display) || null, status: own ? own.status : -1, raw: 0, got: 0, total: null, note: own ? '본문 없음' : '응답 대기 초과' });
+      }
+    }
+
+    // ② 나머지(101위~)는 DEEP_PAGE(기본 100)씩 직접 호출. count 도달·total 도달·빈 쪽 → 종료.
+    //    자체 응답을 못 받았으면 start=1부터 같은 방식으로 받는다.
     let empties = 0;
-    for (let start = 1; items.length < count && start <= count + 50 && empties < 2; start += PAGE) {
-      if (Date.now() - t0 > budgetMs) break; // 시간예산 초과 → 여기까지 수집한 선에서 종료
+    for (let start = nextStart; items.length < count && start <= count && empties < (OWN_FIRST ? 1 : 2); ) {
+      if (Date.now() - t0 > budgetMs) { meta.budgetHit = true; break; } // 시간예산 초과 → 여기까지 수집한 선에서 종료
+      if (meta.total != null && start > meta.total) break;
+      const display = OWN_FIRST ? DEEP_PAGE : 50;
       const body = JSON.parse(cap.body);
       const arr = Array.isArray(body) ? body : [body];
-      const idx = arr.findIndex((op) => isListOp(op));
-      // 첫 페이지부터 입력 자리를 못 찾으면 스크랩 실패다. 0곳으로 위장하면 기존 스냅샷이
-      // 0으로 덮이거나 화면에 가짜 미노출이 뜬다 → 명시적 에러로 올린다.
-      if (idx < 0) { if (start === 1) throw new Error('목록 GraphQL 입력 없음(요청 캡처 오류)'); break; }
-      const inp = findInput(arr[idx].variables);
+      const inp = findInput(arr[listIdx].variables);
       inp.start = start;
-      inp.display = PAGE;
+      inp.display = display;
       let j = null;
+      let status = 0;
       try {
         const res = await context.request.post(cap.url, {
           headers: cap.headers,
           data: Array.isArray(body) ? arr : arr[0],
           timeout: 15000,
         });
+        status = res.status();
         if (res.ok()) j = await res.json();
       } catch { /* 네트워크 오류 → 빈 페이지 취급 */ }
       const before = items.length;
+      const opRes = j ? (Array.isArray(j) ? j[listIdx] : j) : null;
+      const ml = mainListOf(opRes);
+      if (meta.total == null && ml.total != null) meta.total = ml.total;
       // 진단용 원시 덤프: PLACE_DEBUG_FILE 지정 시 페이지별 raw 항목(광고 포함) 기록
       if (process.env.PLACE_DEBUG_FILE && j) {
         try {
@@ -213,20 +289,30 @@ export async function scrapePlaceSearch(keyword, count = 50, budgetMs = 50000) {
           fs.appendFileSync(process.env.PLACE_DEBUG_FILE, JSON.stringify({ keyword, start, rawCount: raw.length, raw }) + '\n');
         } catch {}
       }
-      if (j) walk(j, '');
-      if (items.length === before) empties++; else empties = 0;
+      if (opRes) walk(opRes, '');
+      const got = items.length - before;
+      meta.pages.push({ src: 'direct', start, display, status, raw: ml.rawLen, got, total: ml.total });
+      if (got === 0) empties++; else empties = 0;
+      // 다음 시작점: 실제로 받은 원시 개수만큼 전진(네이버가 요청보다 적게 줘도 빈틈 없이 이어 받는다)
+      if (ml.rawLen > 0 && ml.rawLen < display && (meta.total == null || start + ml.rawLen <= meta.total)) start += ml.rawLen;
+      else if (ml.rawLen > 0 && ml.rawLen < display) break;   // total 까지 다 받음
+      else start += display;
       await page.waitForTimeout(PAGE_DELAY_MS); // 차단 방지용 요청 간 딜레이(기본 350ms, PLACE_PAGE_DELAY_MS로 조정)
     }
+    meta.got = Math.min(items.length, count);
+    // 끊김 판정: 받은 수 < min(요청 수, 네이버 전체 수). 전체 수를 모르면 판정하지 않는다(null).
+    meta.cut = meta.total != null ? meta.got < Math.min(count, meta.total) : null;
 
-    // 자체점검: 300 요청에 100곳 미만이면 축소 변형 응답 가능성 — 서버 로그에 경고(조용한 누락 방지)
-    if (count >= 200 && items.length > 0 && items.length < 100) {
-      console.warn(`[place-search] "${keyword}" 결과 ${items.length}곳뿐 (count=${count}) — 축소 응답 의심`);
+    // 자체점검: 끊긴 목록이면 서버 로그에 경고(조용한 누락 방지). count 는 우리가 요청한 개수, total 은 네이버 전체 개수.
+    if (meta.cut) {
+      const last = meta.pages[meta.pages.length - 1] || {};
+      console.warn(`[place-search] "${keyword}" ${meta.got}곳에서 끊김 (요청 ${count}, 네이버 전체 ${meta.total}, 마지막 요청 start=${last.start} HTTP ${last.status} ${last.got}곳)`);
     }
     // 형태 계수 1줄 기록(개수만). 기록 실패는 수집에 영향 주지 않는다.
     try {
       fs.appendFileSync(SHAPE_LOG, JSON.stringify({ t: new Date().toISOString(), n: Math.min(items.length, count), ...shape }) + '\n');
     } catch {}
-    return items.slice(0, count).map((it, i) => ({
+    return { meta, items: items.slice(0, count).map((it, i) => ({
       rank: i + 1,
       placeId: it.placeId,
       name: it.name,
@@ -235,7 +321,7 @@ export async function scrapePlaceSearch(keyword, count = 50, budgetMs = 50000) {
       blogReviews: it.blogReviews,
       saves: it.saves,
       placeUrl: `https://map.naver.com/p/entry/place/${it.placeId}`,
-    }));
+    })) };
   } finally {
     await page.close().catch(() => {});
     await context.close().catch(() => {});
