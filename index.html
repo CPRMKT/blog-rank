@@ -253,6 +253,7 @@ tr:hover td{background:var(--surface-3)}
 #page-placerank .down{color:var(--bad);font-weight:800}
 #page-placerank .flat{color:var(--faint)}
 #page-placerank .pr-new{color:var(--warn);font-weight:700}
+#page-placerank .pr-cutnote{font-size:12px;color:var(--muted);background:var(--surface-2,#f6f7f9);text-align:left;padding:8px 10px;line-height:1.6}
 #page-placerank a.pr-link{color:var(--brand);text-decoration:none}
 #page-placerank .pr-empty{color:var(--muted);text-align:center;padding:28px}
 
@@ -4651,13 +4652,24 @@ function prRenderCompare(daysAgo){
     if(x) warnEl.textContent='⚠ '+daysAgo+'일 전('+prMD(x.target)+')은 이 키워드 값이 '+(x.kind==='err'?'수집 오류로 제외된':'수집 오류인지 확인 중인')+' 날입니다. 가장 가까운 이전 수집일 '+prMD(x.base)+' 기준으로 비교합니다.';
   }
   const mine=prMyPlaceIds();
-  document.getElementById('prCmpBody').innerHTML=todayList.map(r=>{
+  // 2026-12-05 승인: 끊긴 목록 보호. 그날 목록이 N위(50의 배수, 300 미만)에서 끝났으면 N+1위 아래는 확인하지 못한 것이다.
+  // 기준일 목록이 끊겼는데 그 목록에 없던 매장을 "NEW"(새로 진입)로 보이면 안 된다 → "N위 밖→"
+  const listLen=(d)=>(prCmpData.byDate[d]||[]).reduce((m,r)=>Math.max(m,r.rank||0),0);
+  const cutAt=(n)=>(n>0&&n<300&&n%50===0)?n:0;
+  const baseCut=(baseDate&&baseDate!==today)?cutAt(listLen(baseDate)):0;
+  const todayCut=cutAt(listLen(today));
+  const rowsHtml=todayList.map(r=>{
     const pid=String(r.place_id); const prev=baseRank[pid]; let chg;
     if(!baseDate||baseDate===today) chg='<span class="flat">-</span>';
+    else if(prev===undefined&&baseCut) chg=`<span class="flat" title="${prMD(baseDate)} 목록은 네이버가 ${baseCut}위까지만 보내 줘서, 그날 이 매장의 순위는 확인하지 못했습니다">${baseCut}위 밖→</span>`;
     else if(prev===undefined) chg='<span class="pr-new">NEW</span>';
     else{ const diff=prev-r.rank; chg=diff>0?`<span class="up">▲${diff}</span>`:diff<0?`<span class="down">▼${-diff}</span>`:'<span class="flat">-</span>'; }
     return `<tr class="${mine.has(pid)?'mine':''}"><td class="pr-rank">${r.rank}</td><td>${prEsc(r.name)}</td><td>${prEsc(r.category)||'-'}</td><td style="text-align:right">${prFmt(r.visitor_reviews)}</td><td style="text-align:right">${prFmt(r.blog_reviews)}</td><td>${chg}</td></tr>`;
   }).join('');
+  const notes=[];
+  if(baseCut) notes.push(`기준일 ${prMD(baseDate)} 목록은 ${baseCut}위까지만 받았습니다. 그 아래에서 올라온 매장은 'NEW' 대신 '${baseCut}위 밖→'으로 표시합니다.`);
+  if(todayCut) notes.push(`오늘 목록은 ${todayCut}위까지만 받았습니다. ${todayCut+1}위 아래는 확인하지 못했습니다.`);
+  document.getElementById('prCmpBody').innerHTML=rowsHtml+(notes.length?`<tr><td colspan="6" class="pr-cutnote">${notes.join('<br>')}</td></tr>`:'');
 }
 
 // ============================================================
