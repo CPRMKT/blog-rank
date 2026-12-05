@@ -14,4 +14,5 @@ create table if not exists public.place_keyword_days (
 );
 alter table public.place_keyword_days enable row level security;
 revoke all on public.place_keyword_days from anon, authenticated;
+grant select, insert, update on public.place_keyword_days to service_role;   -- 2026-12-05 적용 시 자동 권한이 없어 추가
 comment on table public.place_keyword_days is '플레이스 키워드·날짜별 네이버 전체 개수와 수집 요청 기록(2026-12-05). service role 전용.';
