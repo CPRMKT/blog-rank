@@ -50,6 +50,7 @@ body{margin:0;padding:14px;background:transparent;color:var(--text);font:14px/1.
 .d .nc{font-size:10.5px;color:var(--faint);border-bottom:1px dashed var(--faint);display:inline-block}
 .d .chg{font-size:10px;font-weight:700;margin-top:1px}
 .chg.up{color:var(--up)}.chg.down{color:var(--down)}.chg.flat{color:var(--faint)}
+.chg.ref{color:var(--faint);font-weight:400;font-size:9px;white-space:nowrap}
 table{width:100%;border-collapse:collapse;font-size:12.5px}
 th{background:var(--surface-2);color:var(--muted);text-align:left;padding:8px 10px;font-weight:600;font-size:11px;border-bottom:1px solid var(--line)}
 td{padding:8px 10px;border-top:1px solid var(--line-2)}
@@ -113,10 +114,12 @@ td.r{text-align:right;font-variant-numeric:tabular-nums;font-weight:700;color:va
         var row = (byKw[k.keyword]||{})[d];
         var inner;
         if(row && row.rank!=null){
-          var prev=null;
-          for(var x=i+1;x<days.length;x++){ var p=(byKw[k.keyword]||{})[days[x]]; if(p&&p.rank!=null){ prev=p; break; } }
+          var prev=null, px=-1;
+          for(var x=i+1;x<days.length;x++){ var p=(byKw[k.keyword]||{})[days[x]]; if(p&&p.rank!=null){ prev=p; px=x; break; } }
           var chg='';
-          if(prev){ var diff=prev.rank-row.rank; chg = diff>0?'<div class="chg up">▲'+diff+'</div>':diff<0?'<div class="chg down">▼'+(-diff)+'</div>':'<div class="chg flat">-</div>'; }
+          if(prev){ var diff=prev.rank-row.rank; chg = diff>0?'<div class="chg up">▲'+diff+'</div>':diff<0?'<div class="chg down">▼'+(-diff)+'</div>':'<div class="chg flat">-</div>';
+            // 2026-12-05: 바로 전 날짜에 순위가 없으면(확인 불가·순위 밖·수집 안 됨) 비교 날짜를 함께 적는다
+            if(px>i+1) chg += '<div class="chg ref" title="바로 전 날짜에는 순위가 없어 '+wd(prev.checked_date)+' '+prev.rank+'위와 비교했습니다">'+prev.checked_date.slice(5).replace('-','/').replace(/^0/,'').replace('/0','/')+' 대비</div>'; }
           inner = '<div class="rk'+(row.rank<=3?' t1':'')+'">'+row.rank+'</div>'+chg;
         } else if(created && d < created){ inner = '';
         } else if(!got[d]){ inner = '<span class="nc" title="그날 수집 기록이 없습니다">수집 안 됨</span>';

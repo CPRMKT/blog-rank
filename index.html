@@ -335,6 +335,7 @@ td.bt-pre{background:var(--surface-2,#f7f8fa);opacity:.55}
 .pt-chg.up{background:var(--bad-soft);color:var(--bad)}
 .pt-chg.down{background:var(--brand-soft);color:var(--brand)}
 .pt-chg.flat{color:var(--faint);background:none;padding:0}
+.pt-chg-ref{display:block;font-size:8.5px;color:var(--faint);line-height:1.3;white-space:nowrap}   /* 며칠 전 값과 비교한 변동: "11/24 대비" */
 /* 리뷰·블로그 증감(증가=초록 유지, 순위와 별개 클래스) */
 .pt-mchg{font-size:10px;font-weight:700}
 .pt-mchg.up{color:var(--ok)}.pt-mchg.down{color:var(--bad)}.pt-mchg.flat{color:var(--faint)}
@@ -5265,11 +5266,14 @@ function ptRenderCards(){
       else if(!row){ inner=`<div class="pt-day-body"><span class="pt-rank none">-</span></div>`; }  // 수집은 됐고 300위 안에 없음 = 정상 미노출
       else{
         // 변동 기준: 전체 30일 범위에서 더 오래된, 데이터 있는 가장 가까운 날(prior)
-        const gi=allDates.indexOf(d); let prior=null;
-        for(let j=gi+1;j<allDates.length;j++){ if(rowMap[allDates[j]]){ prior=rowMap[allDates[j]]; break; } }
+        const gi=allDates.indexOf(d); let prior=null, pj=-1;
+        for(let j=gi+1;j<allDates.length;j++){ if(rowMap[allDates[j]]){ prior=rowMap[allDates[j]]; pj=j; break; } }
         // 순위 변동(한국 증시 관례): 순위 숫자가 낮아지면 상승(▲, 빨강), 높아지면 하락(▼, 파랑)
+        // 2026-12-05: 바로 전 날짜에 순위가 없으면(확인 불가·순위 밖·수집 안 됨) 며칠 전 값과 비교한 것이므로 비교 날짜를 함께 적는다
+        // (예: 12/04 "50위 밖(확인 불가)" → 12/05 115위가 11/24 55위와 비교돼 "▼60"만 보이던 문제)
         let chg='';
-        if(prior){ const diff=prior.rank-row.rank; chg=diff>0?`<span class="pt-chg up">▲${diff}</span>`:diff<0?`<span class="pt-chg down">▼${-diff}</span>`:'<span class="pt-chg flat">-</span>'; }
+        if(prior){ const diff=prior.rank-row.rank; chg=diff>0?`<span class="pt-chg up">▲${diff}</span>`:diff<0?`<span class="pt-chg down">▼${-diff}</span>`:'<span class="pt-chg flat">-</span>';
+          if(pj>gi+1) chg+=`<span class="pt-chg-ref" title="바로 전 날짜에는 순위가 없어(확인 불가·순위 밖·수집 안 됨) ${prMD(prior.checked_date)} ${prior.rank}위와 비교했습니다">${prMD(prior.checked_date)} 대비</span>`; }
         const metrics=detail?`<div class="pt-day-metrics">`+
           `<span class="m save">저장 ${ptNum(row.saves)}</span>`+
           `<span class="m vr">리뷰 ${ptNum(row.visitor_reviews)}${ptDelta(row.visitor_reviews, prior?prior.visitor_reviews:null)}</span>`+
