@@ -234,14 +234,24 @@ export default async function handler(req, res) {
         const ownerQ = cronOwner ? `&owner_id=eq.${encodeURIComponent(cronOwner)}` : '';
         const ex = await supaFetch(`/place_rankings?keyword=eq.${encodeURIComponent(data.keyword)}&checked_date=eq.${checkedDate}${ownerQ}&select=rank&order=rank.desc&limit=1`);
         const existing = Array.isArray(ex) && ex.length ? Number(ex[0].rank) || 0 : 0;
+        let mismatch = null;
         if (existing > rows.length) {
-          return res.status(200).json({ ok: true, saved: 0, kept: 'existing', existing, incoming: rows.length });
+          // 일관성 확인(2026-12-05 지시): 두 목록의 상위 k곳(k=min(5, 이번 목록 길이))이 60% 미만 겹치면 오염 의심.
+          // 그때는 긴 목록을 고집하지 않고, 수집기 가드를 통과한 이번 목록을 저장한다(예전 덮어쓰기와 같은 동작).
+          const k = Math.min(5, rows.length);
+          const exTop = await supaFetch(`/place_rankings?keyword=eq.${encodeURIComponent(data.keyword)}&checked_date=eq.${checkedDate}${ownerQ}&rank=lte.${k}&select=place_id`);
+          const exSet = new Set((Array.isArray(exTop) ? exTop : []).map((r) => String(r.place_id)));
+          const overlap = rows.filter((r) => r.rank <= k && exSet.has(r.place_id)).length;
+          if (overlap * 5 >= k * 3) {
+            return res.status(200).json({ ok: true, saved: 0, kept: 'existing', existing, incoming: rows.length, top_overlap: overlap, top_k: k });
+          }
+          mismatch = { top_overlap: overlap, top_k: k };
         }
         const saved2 = await supaFetch('/rpc/save_place_rankings_atomic', {
           method: 'POST',
           body: JSON.stringify({ p_keyword: data.keyword, p_checked_date: checkedDate, p_owner: cronOwner || null, p_rows: rows }),
         });
-        return res.status(200).json({ ok: true, saved: typeof saved2 === 'number' ? saved2 : rows.length, atomic: true, kept: 'new', existing, incoming: rows.length });
+        return res.status(200).json({ ok: true, saved: typeof saved2 === 'number' ? saved2 : rows.length, atomic: true, kept: 'new', existing, incoming: rows.length, ...(mismatch ? { reason: 'top_mismatch', ...mismatch } : {}) });
       }
       const saved = await supaFetch('/rpc/save_place_rankings_atomic', {
         method: 'POST',
