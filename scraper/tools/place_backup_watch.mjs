@@ -22,7 +22,11 @@ const DIR = process.env.PLACE_BACKUP_DIR || '/var/backups/blog-rank/daily';
 const LOGDIR = '/var/log/blog-rank-scraper';
 const COUNT_LOG = path.join(LOGDIR, 'place-daycount.jsonl');
 const ALERT = path.join(LOGDIR, 'place-daycount-alert.json');
-const KEEP_DAYS = 90;            // 보관·감시 범위
+const KEEP_DAYS = 90;            // 보관·감시 범위(KEEP_FROM 을 끈 경우에만 씀)
+// 2026-12-05 승인: 백업·감시 범위를 DB 전체 기간(7/22~)으로. 지난 날짜 파일을 지우지 않는다(정리 단계 끔).
+// 되돌리기: .env 에 PLACE_BACKUP_FROM=off → 예전처럼 최근 90일·90일 지난 파일 정리.
+const KEEP_FROM = process.env.PLACE_BACKUP_FROM === 'off' ? null : (process.env.PLACE_BACKUP_FROM || '2026-07-22');
+const DISK_WARN_PCT = 90;        // 디스크 사용률 경보(파일이 계속 늘어나므로)
 const MAX_NEW_PER_RUN = 10;      // meta 가 아직 없는 옛 날짜는 한 번에 10일씩만 채운다(첫 주에 90일 다 찬다)
 const DROP = 0.05;               // 과거 날짜 행·키워드 5% 이상 감소 = 경보
 const MIN_FREE_MB = 500;
@@ -74,6 +78,9 @@ async function countRange(days) {
   return out;
 }
 
+function diskPct() {
+  try { const o = execFileSync('df', ['-Pm', DIR]).toString().trim().split('\n').pop().split(/\s+/); return parseInt(o[4], 10); } catch { return null; }
+}
 function freeMB() {
   try { const o = execFileSync('df', ['-Pm', DIR]).toString().trim().split('\n').pop().split(/\s+/); return Number(o[3]); } catch { return null; }
 }
@@ -158,7 +165,9 @@ function judge(prev, cur, today) {
 
 async function daily() {
   const today = arg('today') || kst();   // --today=YYYY-MM-DD 는 드라이런 시험용
-  const days = []; for (let i = KEEP_DAYS - 1; i >= 0; i--) days.push(addDays(today, -i));
+  const days = [];
+  if (KEEP_FROM) { for (let d = KEEP_FROM; d <= today; d = addDays(d, 1)) days.push(d); }
+  else for (let i = KEEP_DAYS - 1; i >= 0; i--) days.push(addDays(today, -i));
   const cur = await countRange(days);
   const prev = lastCountRecord();
   const alerts = judge(prev, cur, today);
@@ -181,6 +190,11 @@ async function daily() {
 
   // 백업: 오늘 + meta 와 행 수가 달라진 날 + meta 없는 날(최근 것부터 하루 10일까지)
   const free = freeMB();
+  const pct = diskPct();
+  if (pct != null && pct >= DISK_WARN_PCT) {
+    log(`🟠 디스크 사용률 ${pct}% ≥ ${DISK_WARN_PCT}% (여유 ${free}MB) — 백업은 계속하지만 정리 판단이 필요합니다`);
+    if (!DRY) try { await notify('backup-disk-90', `blog-rank 서버 디스크 사용률 ${pct}% (여유 ${free}MB) — 백업 폴더 정리 판단 필요`); } catch {}
+  }
   if (free != null && free < MIN_FREE_MB) {
     log(`🔴 디스크 여유 ${free}MB < ${MIN_FREE_MB}MB — 백업을 건너뜁니다(감시는 했음)`);
     if (!DRY) try { await notify('backup-disk', `blog-rank 서버 디스크 여유 ${free}MB — 플레이스 백업 중단`); } catch {}
@@ -254,6 +268,7 @@ async function shrinkCheck(today, cur) {
 
 // 90일 지난 파일: meta sha256 을 다시 대조한 뒤에만 지운다(맞지 않으면 남기고 알린다)
 function retention(today) {
+  if (KEEP_FROM) return;   // 전체 기간 보관(2026-12-05 승인) — 지우지 않는다
   const cut = addDays(today, -KEEP_DAYS);
   let n = 0;
   for (const f of fs.readdirSync(DIR)) {
