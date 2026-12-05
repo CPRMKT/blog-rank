@@ -3,6 +3,7 @@ import express from 'express';
 import fs from 'fs';
 import { scrapeBlogTab, scrapeBlogRank, initBrowser, closeBrowser } from './scraper.js';
 import { scrapePlaceSearchDetailed } from './placeSearch.js';
+import { buildKeys, matchKey } from './authKeys.js';
 
 const PORT = parseInt(process.env.PORT || '8080', 10);
 const API_KEY = process.env.SCRAPER_API_KEY;
@@ -16,17 +17,23 @@ const app = express();
 app.disable('x-powered-by');
 
 // /health 외 모든 요청은 Bearer 토큰 검증
+// 키 교체 0단계(2026-12-06 승인): SCRAPER_API_KEY 외에 _NEXT/_PREV 가 있으면 함께 받는다(src/authKeys.js).
+// 둘 다 비어 있으면 지금까지와 똑같이 SCRAPER_API_KEY 하나만 받는다.
+const AUTH_KEYS = buildKeys(process.env);
+const authHits = { main: 0, next: 0, prev: 0, fail: 0 };   // 개수만(값·헤더는 남기지 않음)
 app.use((req, res, next) => {
   if (req.path === '/health') return next();
-  const auth = req.headers.authorization || '';
-  if (auth !== `Bearer ${API_KEY}`) {
+  const hit = matchKey(AUTH_KEYS, req.headers.authorization);
+  if (!hit) {
+    authHits.fail++;
     return res.status(401).json({ error: 'unauthorized' });
   }
+  authHits[hit]++;
   next();
 });
 
 app.get('/health', (req, res) => {
-  res.json({ ok: true, time: new Date().toISOString() });
+  res.json({ ok: true, time: new Date().toISOString(), auth: { keys: AUTH_KEYS.map(([n]) => n), ...authHits } });
 });
 
 app.get('/scrape', async (req, res) => {
