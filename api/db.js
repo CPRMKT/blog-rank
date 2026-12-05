@@ -323,10 +323,22 @@ export default async function handler(req, res) {
 
       const out = { blog: hasBlog ? 'exists' : null, place: hasPlace ? 'exists' : null };
 
+      // 2026-12-05: 크론(05:30·05:40 백필)은 service key로 넣어 owner_id 기본값(auth.uid())이
+      // null이 됐다 → 11/09~11/25에 소유자 없는 키워드 372행(블로그 118·플레이스 254)이 생겨
+      // 화면(RLS)에 안 보이고 플레이스는 수집도 안 됐다. 크론이면 매장 소유자를 직접 넣고,
+      // 소유자를 못 찾으면 아무것도 넣지 않는다. 회원이 직접 부를 때는 지금처럼 auth.uid().
+      let insOwner;
+      if (isCron) {
+        const st = await supaFetch(`/stores?id=eq.${storeId}&select=owner_id`).catch(() => []);
+        insOwner = Array.isArray(st) && st[0] ? st[0].owner_id : null;
+        if (!insOwner) return res.status(200).json({ ok: false, error: 'no_owner: 매장 소유자를 찾지 못해 넣지 않았습니다' });
+      }
+      const withOwner = (o) => (insOwner ? { ...o, owner_id: insOwner } : o);
+
       const addBlog = async () => {
         if (hasBlog) return;
         if (blogKws.length >= BLOG_MAX) { out.blog = `limit:${BLOG_MAX}`; return; }
-        await supaFetch('/store_keywords', { method: 'POST', body: JSON.stringify({ store_id: storeId, keyword }) });
+        await supaFetch('/store_keywords', { method: 'POST', body: JSON.stringify(withOwner({ store_id: storeId, keyword })) });
         out.blog = 'added';
       };
       const addPlace = async () => {
@@ -334,7 +346,7 @@ export default async function handler(req, res) {
         if (placeKws.length >= PLACE_MAX) { out.place = `limit:${PLACE_MAX}`; return; }
         await supaFetch('/store_place_keywords', {
           method: 'POST',
-          body: JSON.stringify({ store_id: storeId, keyword }),
+          body: JSON.stringify(withOwner({ store_id: storeId, keyword })),
           headers: { Prefer: 'resolution=merge-duplicates,return=representation' },
         });
         out.place = 'added';

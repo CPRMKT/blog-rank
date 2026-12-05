@@ -1,0 +1,2612 @@
+{
+ "taken_at": "2026-12-05T04:42:42.456542+00:00",
+ "store_place_keywords": [
+  {
+   "id": 563,
+   "store_id": 4,
+   "keyword": "해운대 브런치",
+   "created_at": "2026-11-16T07:02:18.854341+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 564,
+   "store_id": 48,
+   "keyword": "김해삼문동맛집",
+   "created_at": "2026-11-16T20:40:52.623357+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 565,
+   "store_id": 48,
+   "keyword": "김해삼문동밥집",
+   "created_at": "2026-11-16T20:40:54.990321+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 566,
+   "store_id": 48,
+   "keyword": "김해삼문동점심",
+   "created_at": "2026-11-16T20:40:57.183673+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 567,
+   "store_id": 48,
+   "keyword": "김해삼문동국수",
+   "created_at": "2026-11-16T20:40:59.364758+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 568,
+   "store_id": 48,
+   "keyword": "김해삼문동혼밥",
+   "created_at": "2026-11-16T20:41:01.387271+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 569,
+   "store_id": 48,
+   "keyword": "장유맛집",
+   "created_at": "2026-11-16T20:41:03.298512+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 570,
+   "store_id": 48,
+   "keyword": "장유밥집",
+   "created_at": "2026-11-16T20:41:05.140673+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 571,
+   "store_id": 48,
+   "keyword": "장유점심",
+   "created_at": "2026-11-16T20:41:06.591579+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 572,
+   "store_id": 48,
+   "keyword": "장유점심맛집",
+   "created_at": "2026-11-16T20:41:08.154677+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 573,
+   "store_id": 48,
+   "keyword": "장유혼밥",
+   "created_at": "2026-11-16T20:41:09.84579+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 574,
+   "store_id": 48,
+   "keyword": "장유혼밥맛집",
+   "created_at": "2026-11-16T20:41:11.141027+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 575,
+   "store_id": 48,
+   "keyword": "장유국수",
+   "created_at": "2026-11-16T20:41:12.061346+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 576,
+   "store_id": 48,
+   "keyword": "장유국수맛집",
+   "created_at": "2026-11-16T20:41:13.46311+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 577,
+   "store_id": 48,
+   "keyword": "장유저녁맛집",
+   "created_at": "2026-11-16T20:41:14.802584+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 578,
+   "store_id": 48,
+   "keyword": "장유저녁",
+   "created_at": "2026-11-16T20:41:16.117664+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 579,
+   "store_id": 47,
+   "keyword": "울산 달동 맛집",
+   "created_at": "2026-11-16T20:41:17.414963+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 580,
+   "store_id": 47,
+   "keyword": "울산 삼산 맛집",
+   "created_at": "2026-11-16T20:41:18.34289+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 581,
+   "store_id": 47,
+   "keyword": "울산 삼산동 맛집",
+   "created_at": "2026-11-16T20:41:19.294785+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 582,
+   "store_id": 47,
+   "keyword": "울산 달동 돈까스",
+   "created_at": "2026-11-16T20:41:20.681181+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 583,
+   "store_id": 47,
+   "keyword": "울산 삼산 돈까스",
+   "created_at": "2026-11-16T20:41:21.599153+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 584,
+   "store_id": 47,
+   "keyword": "울산 삼산동 돈까스",
+   "created_at": "2026-11-16T20:41:22.515112+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 585,
+   "store_id": 47,
+   "keyword": "울산 달동 돈가스",
+   "created_at": "2026-11-16T20:41:23.795089+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 586,
+   "store_id": 47,
+   "keyword": "울산 삼산 돈가스",
+   "created_at": "2026-11-16T20:41:24.717961+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 587,
+   "store_id": 47,
+   "keyword": "울산 삼산동 돈가스",
+   "created_at": "2026-11-16T20:41:25.61637+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 588,
+   "store_id": 47,
+   "keyword": "울산 달동 점심 맛집",
+   "created_at": "2026-11-16T20:41:26.543748+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 589,
+   "store_id": 47,
+   "keyword": "울산 삼산 점심 맛집",
+   "created_at": "2026-11-16T20:41:27.963219+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 590,
+   "store_id": 47,
+   "keyword": "울산 삼산동 점심 맛집",
+   "created_at": "2026-11-16T20:41:29.274632+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 591,
+   "store_id": 47,
+   "keyword": "울산 달동 점심",
+   "created_at": "2026-11-16T20:41:30.198674+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 592,
+   "store_id": 47,
+   "keyword": "울산 삼산 점심",
+   "created_at": "2026-11-16T20:41:31.492038+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 593,
+   "store_id": 47,
+   "keyword": "울산 삼산동 점심",
+   "created_at": "2026-11-16T20:41:32.790901+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 594,
+   "store_id": 47,
+   "keyword": "울산 달동 밥집",
+   "created_at": "2026-11-17T20:40:48.239551+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 595,
+   "store_id": 47,
+   "keyword": "울산 삼산 밥집",
+   "created_at": "2026-11-17T20:40:49.705223+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 596,
+   "store_id": 47,
+   "keyword": "울산 삼산동 밥집",
+   "created_at": "2026-11-17T20:40:51.485975+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 597,
+   "store_id": 47,
+   "keyword": "울산 삼산 데이트",
+   "created_at": "2026-11-17T20:40:53.187662+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 598,
+   "store_id": 47,
+   "keyword": "울산 삼산 혼밥",
+   "created_at": "2026-11-17T20:40:54.517663+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 599,
+   "store_id": 47,
+   "keyword": "울산 삼산동 혼밥",
+   "created_at": "2026-11-17T20:40:56.249492+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 600,
+   "store_id": 47,
+   "keyword": "울산 삼산 저녁",
+   "created_at": "2026-11-17T20:40:57.653208+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 601,
+   "store_id": 47,
+   "keyword": "울산 삼산 일식",
+   "created_at": "2026-11-17T20:40:59.45793+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 602,
+   "store_id": 45,
+   "keyword": "선릉 고깃집",
+   "created_at": "2026-11-17T20:41:01.243045+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 603,
+   "store_id": 45,
+   "keyword": "선릉 고기집",
+   "created_at": "2026-11-17T20:41:02.581654+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 604,
+   "store_id": 45,
+   "keyword": "역삼 고깃집",
+   "created_at": "2026-11-17T20:41:03.925268+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 605,
+   "store_id": 45,
+   "keyword": "역삼 고기집",
+   "created_at": "2026-11-17T20:41:05.619281+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 606,
+   "store_id": 45,
+   "keyword": "역삼동 맛집",
+   "created_at": "2026-11-17T20:41:06.507212+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 607,
+   "store_id": 45,
+   "keyword": "역삼 맛집",
+   "created_at": "2026-11-17T20:41:07.897932+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 608,
+   "store_id": 45,
+   "keyword": "선정릉역 맛집",
+   "created_at": "2026-11-17T20:41:09.27753+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 609,
+   "store_id": 45,
+   "keyword": "선릉 맛집",
+   "created_at": "2026-11-17T20:41:10.153767+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 610,
+   "store_id": 45,
+   "keyword": "선릉역 맛집",
+   "created_at": "2026-11-17T20:41:11.419014+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 611,
+   "store_id": 45,
+   "keyword": "선정릉역 고기집",
+   "created_at": "2026-11-17T20:41:12.768835+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 612,
+   "store_id": 45,
+   "keyword": "역삼동 고기집",
+   "created_at": "2026-11-17T20:41:13.722543+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 613,
+   "store_id": 45,
+   "keyword": "역삼동 고깃집",
+   "created_at": "2026-11-17T20:41:15.073081+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 614,
+   "store_id": 45,
+   "keyword": "선정릉역 고깃집",
+   "created_at": "2026-11-17T20:41:15.982855+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 615,
+   "store_id": 44,
+   "keyword": "경성대 맛집",
+   "created_at": "2026-11-17T20:41:17.305117+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 616,
+   "store_id": 44,
+   "keyword": "경성대 돈까스",
+   "created_at": "2026-11-17T20:41:18.226299+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 617,
+   "store_id": 44,
+   "keyword": "경성대 점심",
+   "created_at": "2026-11-17T20:41:19.576188+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 618,
+   "store_id": 44,
+   "keyword": "경성대 점심 맛집",
+   "created_at": "2026-11-17T20:41:21.270849+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 619,
+   "store_id": 44,
+   "keyword": "경성대 혼밥",
+   "created_at": "2026-11-17T20:41:22.165602+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 620,
+   "store_id": 44,
+   "keyword": "경성대 밥집",
+   "created_at": "2026-11-17T20:41:23.440209+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 621,
+   "store_id": 44,
+   "keyword": "경성대역 맛집",
+   "created_at": "2026-11-17T20:41:24.750822+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 622,
+   "store_id": 44,
+   "keyword": "경성대역 점심",
+   "created_at": "2026-11-17T20:41:25.671951+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 623,
+   "store_id": 44,
+   "keyword": "경성대데이트",
+   "created_at": "2026-11-17T20:41:26.977843+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 624,
+   "store_id": 44,
+   "keyword": "경성대 카츠",
+   "created_at": "2026-11-18T20:40:45.087822+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 625,
+   "store_id": 44,
+   "keyword": "대연동 돈까스",
+   "created_at": "2026-11-18T20:40:47.253638+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 626,
+   "store_id": 44,
+   "keyword": "대연동 밥집",
+   "created_at": "2026-11-18T20:40:48.553034+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 627,
+   "store_id": 44,
+   "keyword": "대연동 점심",
+   "created_at": "2026-11-18T20:40:50.735334+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 628,
+   "store_id": 44,
+   "keyword": "대연동 혼밥",
+   "created_at": "2026-11-18T20:40:52.050703+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 629,
+   "store_id": 44,
+   "keyword": "부경대 맛집",
+   "created_at": "2026-11-18T20:40:53.764857+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 630,
+   "store_id": 44,
+   "keyword": "부경대 밥집",
+   "created_at": "2026-11-18T20:40:55.502862+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 631,
+   "store_id": 44,
+   "keyword": "부경대 점심",
+   "created_at": "2026-11-18T20:40:56.82944+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 632,
+   "store_id": 44,
+   "keyword": "부경대 혼밥",
+   "created_at": "2026-11-18T20:40:58.557909+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 633,
+   "store_id": 44,
+   "keyword": "부경대 돈까스",
+   "created_at": "2026-11-18T20:41:00.682127+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 634,
+   "store_id": 43,
+   "keyword": "울산신정동샤브샤브",
+   "created_at": "2026-11-18T20:41:02.409989+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 635,
+   "store_id": 43,
+   "keyword": "울산신정동가족외식",
+   "created_at": "2026-11-18T20:41:03.772307+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 636,
+   "store_id": 43,
+   "keyword": "울산신정동단체모임",
+   "created_at": "2026-11-18T20:41:05.45409+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 637,
+   "store_id": 38,
+   "keyword": "건대 데이트",
+   "created_at": "2026-11-18T20:41:06.795781+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 638,
+   "store_id": 36,
+   "keyword": "안리버거",
+   "created_at": "2026-11-18T20:41:08.099644+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 639,
+   "store_id": 35,
+   "keyword": "사직동 국밥",
+   "created_at": "2026-11-18T20:41:09.840594+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 640,
+   "store_id": 35,
+   "keyword": "부산 3대 돼지국밥",
+   "created_at": "2026-11-18T20:41:11.180444+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 641,
+   "store_id": 33,
+   "keyword": "대전대흥동맛집",
+   "created_at": "2026-11-18T20:41:12.881714+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 642,
+   "store_id": 33,
+   "keyword": "대전대흥동술집",
+   "created_at": "2026-11-18T20:41:14.234772+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 643,
+   "store_id": 33,
+   "keyword": "대전대흥동육회",
+   "created_at": "2026-11-18T20:41:16.014896+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 644,
+   "store_id": 33,
+   "keyword": "대전중앙로역맛집",
+   "created_at": "2026-11-18T20:41:17.509329+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 645,
+   "store_id": 33,
+   "keyword": "대전대흥동회식",
+   "created_at": "2026-11-18T20:41:18.84083+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 646,
+   "store_id": 33,
+   "keyword": "대전대흥동뭉티기",
+   "created_at": "2026-11-18T20:41:20.192603+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 647,
+   "store_id": 33,
+   "keyword": "대전중구청역맛집",
+   "created_at": "2026-11-18T20:41:22.362888+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 648,
+   "store_id": 33,
+   "keyword": "대전중앙로역술집",
+   "created_at": "2026-11-18T20:41:23.597985+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 649,
+   "store_id": 33,
+   "keyword": "대전대흥동저녁",
+   "created_at": "2026-11-18T20:41:24.988672+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 650,
+   "store_id": 33,
+   "keyword": "대전대흥동2차",
+   "created_at": "2026-11-18T20:41:26.321921+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 651,
+   "store_id": 28,
+   "keyword": "트리플스트리트 맛집",
+   "created_at": "2026-11-18T20:41:28.030399+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 652,
+   "store_id": 28,
+   "keyword": "송도 크랩",
+   "created_at": "2026-11-18T20:41:29.355859+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 653,
+   "store_id": 28,
+   "keyword": "송도 저녁 맛집",
+   "created_at": "2026-11-18T20:41:31.026821+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 654,
+   "store_id": 28,
+   "keyword": "송도 외식",
+   "created_at": "2026-11-19T20:40:45.122935+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 655,
+   "store_id": 28,
+   "keyword": "송도 모임",
+   "created_at": "2026-11-19T20:40:46.906024+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 656,
+   "store_id": 22,
+   "keyword": "남해 물회",
+   "created_at": "2026-11-19T20:40:48.592257+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 657,
+   "store_id": 22,
+   "keyword": "남해 전복죽",
+   "created_at": "2026-11-19T20:40:49.882751+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 658,
+   "store_id": 22,
+   "keyword": "남해 전복",
+   "created_at": "2026-11-19T20:40:51.46718+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 659,
+   "store_id": 22,
+   "keyword": "남해 해산물",
+   "created_at": "2026-11-19T20:40:52.730847+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 660,
+   "store_id": 22,
+   "keyword": "남해 오션뷰 맛집",
+   "created_at": "2026-11-19T20:40:53.588348+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 661,
+   "store_id": 22,
+   "keyword": "남해대교 맛집",
+   "created_at": "2026-11-19T20:40:54.526343+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 662,
+   "store_id": 22,
+   "keyword": "남해 현지인 맛집",
+   "created_at": "2026-11-19T20:40:56.273131+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 663,
+   "store_id": 22,
+   "keyword": "남해 점심 맛집",
+   "created_at": "2026-11-19T20:40:57.596196+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 664,
+   "store_id": 22,
+   "keyword": "남해 횟집",
+   "created_at": "2026-11-19T20:40:58.91948+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 665,
+   "store_id": 22,
+   "keyword": "남해 맛집",
+   "created_at": "2026-11-19T20:41:00.238708+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 666,
+   "store_id": 22,
+   "keyword": "남해 애견동반 식당",
+   "created_at": "2026-11-19T20:41:01.530528+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 667,
+   "store_id": 22,
+   "keyword": "남해 식당",
+   "created_at": "2026-11-19T20:41:03.286783+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 668,
+   "store_id": 22,
+   "keyword": "남해 데이트",
+   "created_at": "2026-11-19T20:41:04.436069+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 669,
+   "store_id": 22,
+   "keyword": "남해 여행 맛집",
+   "created_at": "2026-11-19T20:41:05.757406+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 670,
+   "store_id": 22,
+   "keyword": "남해 밥집",
+   "created_at": "2026-11-19T20:41:06.988494+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 671,
+   "store_id": 22,
+   "keyword": "남해 한식",
+   "created_at": "2026-11-19T20:41:08.271736+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 672,
+   "store_id": 22,
+   "keyword": "남해 한정식",
+   "created_at": "2026-11-19T20:41:09.583182+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 673,
+   "store_id": 22,
+   "keyword": "남해 일식",
+   "created_at": "2026-11-19T20:41:10.485322+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 674,
+   "store_id": 20,
+   "keyword": "중대동 맛집",
+   "created_at": "2026-11-19T20:41:11.346878+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 675,
+   "store_id": 20,
+   "keyword": "태전동 고기집",
+   "created_at": "2026-11-19T20:41:12.643997+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 676,
+   "store_id": 20,
+   "keyword": "태전동 고깃집",
+   "created_at": "2026-11-19T20:41:13.553949+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 677,
+   "store_id": 20,
+   "keyword": "태전동 삼겹살",
+   "created_at": "2026-11-19T20:41:14.444491+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 678,
+   "store_id": 20,
+   "keyword": "태전동 쭈꾸미",
+   "created_at": "2026-11-19T20:41:16.190135+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 679,
+   "store_id": 20,
+   "keyword": "태전동 회식",
+   "created_at": "2026-11-19T20:41:17.523139+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 680,
+   "store_id": 20,
+   "keyword": "태전동 점심",
+   "created_at": "2026-11-19T20:41:18.787899+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 681,
+   "store_id": 20,
+   "keyword": "태전동 맛집",
+   "created_at": "2026-11-19T20:41:20.443042+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 682,
+   "store_id": 20,
+   "keyword": "태전동 단체",
+   "created_at": "2026-11-19T20:41:21.333851+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 683,
+   "store_id": 20,
+   "keyword": "태전동 소갈비",
+   "created_at": "2026-11-19T20:41:22.23294+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 684,
+   "store_id": 20,
+   "keyword": "태전동 소고기",
+   "created_at": "2026-11-20T20:40:50.680932+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 685,
+   "store_id": 20,
+   "keyword": "태전동 돼지갈비",
+   "created_at": "2026-11-20T20:40:53.002826+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 686,
+   "store_id": 20,
+   "keyword": "태전동 갈비",
+   "created_at": "2026-11-20T20:40:55.246125+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 687,
+   "store_id": 20,
+   "keyword": "태전동 냉면",
+   "created_at": "2026-11-20T20:40:57.375607+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 688,
+   "store_id": 20,
+   "keyword": "태전동 국밥",
+   "created_at": "2026-11-20T20:40:59.550794+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 689,
+   "store_id": 20,
+   "keyword": "태전동 한우",
+   "created_at": "2026-11-20T20:41:01.399183+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 690,
+   "store_id": 18,
+   "keyword": "진주 상봉동 콩국수",
+   "created_at": "2026-11-20T20:41:03.531054+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 691,
+   "store_id": 18,
+   "keyword": "진주 상봉동 비빔국수",
+   "created_at": "2026-11-20T20:41:05.319145+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 692,
+   "store_id": 18,
+   "keyword": "진주 보건대 맛집",
+   "created_at": "2026-11-20T20:41:07.441057+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 693,
+   "store_id": 18,
+   "keyword": "진주 물국수",
+   "created_at": "2026-11-20T20:41:08.371867+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 694,
+   "store_id": 17,
+   "keyword": "남천동 맛집",
+   "created_at": "2026-11-20T20:41:09.718448+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 695,
+   "store_id": 17,
+   "keyword": "부산 남천동 맛집",
+   "created_at": "2026-11-20T20:41:11.479152+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 696,
+   "store_id": 17,
+   "keyword": "남천동 삼겹살",
+   "created_at": "2026-11-20T20:41:12.808651+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 697,
+   "store_id": 17,
+   "keyword": "부산 남천동 삼겹살",
+   "created_at": "2026-11-20T20:41:14.135959+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 698,
+   "store_id": 17,
+   "keyword": "부산 남천동 고기집",
+   "created_at": "2026-11-20T20:41:15.471348+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 699,
+   "store_id": 17,
+   "keyword": "부산 남천동 고깃집",
+   "created_at": "2026-11-20T20:41:17.257778+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 700,
+   "store_id": 17,
+   "keyword": "부산 남천동 가족외식",
+   "created_at": "2026-11-20T20:41:18.559602+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 701,
+   "store_id": 17,
+   "keyword": "남천역 맛집",
+   "created_at": "2026-11-20T20:41:20.299399+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 702,
+   "store_id": 17,
+   "keyword": "남천역 삼겹살",
+   "created_at": "2026-11-20T20:41:22.086035+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 703,
+   "store_id": 17,
+   "keyword": "부산 남천동 외식",
+   "created_at": "2026-11-20T20:41:23.813392+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 704,
+   "store_id": 17,
+   "keyword": "부산 남천동 회식",
+   "created_at": "2026-11-20T20:41:25.193342+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 705,
+   "store_id": 17,
+   "keyword": "남천동 저녁",
+   "created_at": "2026-11-20T20:41:26.114131+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 706,
+   "store_id": 16,
+   "keyword": "경주 여행 맛집",
+   "created_at": "2026-11-20T20:41:27.453713+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 707,
+   "store_id": 16,
+   "keyword": "황리단길 핫플",
+   "created_at": "2026-11-20T20:41:28.366472+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 708,
+   "store_id": 16,
+   "keyword": "황리단길 가볼만한 곳",
+   "created_at": "2026-11-20T20:41:29.282197+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 709,
+   "store_id": 16,
+   "keyword": "황리단길 한식",
+   "created_at": "2026-11-20T20:41:30.60097+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 710,
+   "store_id": 16,
+   "keyword": "황리단길 점심 맛집",
+   "created_at": "2026-11-20T20:41:31.487482+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 711,
+   "store_id": 16,
+   "keyword": "황리단길 저녁 맛집",
+   "created_at": "2026-11-20T20:41:32.37534+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 712,
+   "store_id": 16,
+   "keyword": "황리단길 저녁 추천",
+   "created_at": "2026-11-20T20:41:34.108483+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 713,
+   "store_id": 16,
+   "keyword": "황리단길 점심",
+   "created_at": "2026-11-20T20:41:35.063678+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 714,
+   "store_id": 16,
+   "keyword": "황리단길 밥집",
+   "created_at": "2026-11-21T20:40:45.309554+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 715,
+   "store_id": 16,
+   "keyword": "황리단길 맛집",
+   "created_at": "2026-11-21T20:40:47.164389+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 716,
+   "store_id": 16,
+   "keyword": "경주황리단길 맛집",
+   "created_at": "2026-11-21T20:40:48.934011+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 717,
+   "store_id": 15,
+   "keyword": "온천장 맛집",
+   "created_at": "2026-11-21T20:40:50.639791+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 718,
+   "store_id": 15,
+   "keyword": "온천장역 맛집",
+   "created_at": "2026-11-21T20:40:51.559552+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 719,
+   "store_id": 15,
+   "keyword": "장전동 맛집",
+   "created_at": "2026-11-21T20:40:52.464939+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 720,
+   "store_id": 15,
+   "keyword": "온천장 고기집",
+   "created_at": "2026-11-21T20:40:53.373316+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 721,
+   "store_id": 15,
+   "keyword": "온천장 고깃집",
+   "created_at": "2026-11-21T20:40:54.26024+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 722,
+   "store_id": 15,
+   "keyword": "장전동 고기집",
+   "created_at": "2026-11-21T20:40:55.568901+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 723,
+   "store_id": 15,
+   "keyword": "온천장역 고기집",
+   "created_at": "2026-11-21T20:40:56.491445+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 724,
+   "store_id": 15,
+   "keyword": "온천장 회식",
+   "created_at": "2026-11-21T20:40:57.417016+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 725,
+   "store_id": 15,
+   "keyword": "온천장 양곱창",
+   "created_at": "2026-11-21T20:40:58.753673+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 726,
+   "store_id": 15,
+   "keyword": "온천장 양대창",
+   "created_at": "2026-11-21T20:40:59.630137+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 727,
+   "store_id": 15,
+   "keyword": "온천장 곱창전골",
+   "created_at": "2026-11-21T20:41:00.645859+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 728,
+   "store_id": 15,
+   "keyword": "온천장 술집",
+   "created_at": "2026-11-21T20:41:01.561193+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 729,
+   "store_id": 15,
+   "keyword": "장전동 술집",
+   "created_at": "2026-11-21T20:41:02.882899+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 730,
+   "store_id": 15,
+   "keyword": "온천장역 술집",
+   "created_at": "2026-11-21T20:41:03.807693+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 731,
+   "store_id": 15,
+   "keyword": "온천장 막창",
+   "created_at": "2026-11-21T20:41:04.753904+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 732,
+   "store_id": 15,
+   "keyword": "온천장 야장",
+   "created_at": "2026-11-21T20:41:05.640036+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 733,
+   "store_id": 15,
+   "keyword": "온천장 야장맛집",
+   "created_at": "2026-11-21T20:41:06.538982+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 734,
+   "store_id": 12,
+   "keyword": "광안리 삼겹살",
+   "created_at": "2026-11-21T20:41:07.43247+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 735,
+   "store_id": 12,
+   "keyword": "광안리 고기집",
+   "created_at": "2026-11-21T20:41:08.317635+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 736,
+   "store_id": 12,
+   "keyword": "광안리 고깃집",
+   "created_at": "2026-11-21T20:41:09.204183+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 737,
+   "store_id": 12,
+   "keyword": "부산 민락동 삼겹살",
+   "created_at": "2026-11-21T20:41:10.108418+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 738,
+   "store_id": 12,
+   "keyword": "부산 민락동 고기집",
+   "created_at": "2026-11-21T20:41:11.021006+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 739,
+   "store_id": 12,
+   "keyword": "부산 민락동 고깃집",
+   "created_at": "2026-11-21T20:41:12.338161+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 740,
+   "store_id": 12,
+   "keyword": "광안리 밥집",
+   "created_at": "2026-11-21T20:41:13.261118+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 741,
+   "store_id": 11,
+   "keyword": "서면속눈썹펌",
+   "created_at": "2026-11-21T20:41:14.144335+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 742,
+   "store_id": 11,
+   "keyword": "서면 속눈썹펌",
+   "created_at": "2026-11-21T20:41:15.04557+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 743,
+   "store_id": 11,
+   "keyword": "서면 속눈썹",
+   "created_at": "2026-11-21T20:41:15.932377+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 744,
+   "store_id": 10,
+   "keyword": "광안역 미용실",
+   "created_at": "2026-11-22T20:40:44.527868+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 745,
+   "store_id": 10,
+   "keyword": "광안리 미용실",
+   "created_at": "2026-11-22T20:40:46.913532+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 746,
+   "store_id": 10,
+   "keyword": "광안동 미용실",
+   "created_at": "2026-11-22T20:40:49.105411+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 747,
+   "store_id": 10,
+   "keyword": "부산 광안리 미용실",
+   "created_at": "2026-11-22T20:40:51.284127+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 748,
+   "store_id": 10,
+   "keyword": "광안역 매직",
+   "created_at": "2026-11-22T20:40:52.999165+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 749,
+   "store_id": 10,
+   "keyword": "광안리 매직",
+   "created_at": "2026-11-22T20:40:55.182437+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 750,
+   "store_id": 10,
+   "keyword": "광안리 복구클리닉",
+   "created_at": "2026-11-22T20:40:56.972675+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 751,
+   "store_id": 10,
+   "keyword": "광안리 미용실 매직",
+   "created_at": "2026-11-22T20:40:59.167474+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 752,
+   "store_id": 10,
+   "keyword": "광안리 복구매직",
+   "created_at": "2026-11-22T20:41:01.349595+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 753,
+   "store_id": 10,
+   "keyword": "광안리 태슬펌",
+   "created_at": "2026-11-22T20:41:02.646175+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 754,
+   "store_id": 10,
+   "keyword": "광안역레이어드컷",
+   "created_at": "2026-11-22T20:41:03.995675+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 755,
+   "store_id": 10,
+   "keyword": "광안역 레이어드펌",
+   "created_at": "2026-11-22T20:41:05.732882+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 756,
+   "store_id": 9,
+   "keyword": "부산 동래 미용실",
+   "created_at": "2026-11-22T20:41:07.017844+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 757,
+   "store_id": 9,
+   "keyword": "명륜역 레이어드펌",
+   "created_at": "2026-11-22T20:41:08.725679+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 758,
+   "store_id": 9,
+   "keyword": "명륜역 레이어드컷",
+   "created_at": "2026-11-22T20:41:10.502012+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 759,
+   "store_id": 9,
+   "keyword": "동래 레이어드펌",
+   "created_at": "2026-11-22T20:41:12.73602+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 760,
+   "store_id": 8,
+   "keyword": "부산 수영 맛집",
+   "created_at": "2026-11-22T20:41:14.553966+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 761,
+   "store_id": 8,
+   "keyword": "부산 민락동 맛집",
+   "created_at": "2026-11-22T20:41:15.890826+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 762,
+   "store_id": 8,
+   "keyword": "수영역 맛집",
+   "created_at": "2026-11-22T20:41:17.243367+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 763,
+   "store_id": 8,
+   "keyword": "수영 밥집",
+   "created_at": "2026-11-22T20:41:18.976631+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 764,
+   "store_id": 8,
+   "keyword": "수영역 밥집",
+   "created_at": "2026-11-22T20:41:21.146343+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 765,
+   "store_id": 8,
+   "keyword": "수영 칼국수",
+   "created_at": "2026-11-22T20:41:23.313863+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 766,
+   "store_id": 8,
+   "keyword": "수영역 점심",
+   "created_at": "2026-11-22T20:41:24.588658+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 767,
+   "store_id": 8,
+   "keyword": "수영팔도시장 맛집",
+   "created_at": "2026-11-22T20:41:25.917657+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 768,
+   "store_id": 8,
+   "keyword": "수영로타리 맛집",
+   "created_at": "2026-11-22T20:41:27.264034+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 769,
+   "store_id": 8,
+   "keyword": "수영교차로 맛집",
+   "created_at": "2026-11-22T20:41:28.573076+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 770,
+   "store_id": 8,
+   "keyword": "수영 해산물",
+   "created_at": "2026-11-22T20:41:29.912761+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 771,
+   "store_id": 8,
+   "keyword": "민락역 맛집",
+   "created_at": "2026-11-22T20:41:31.203822+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 772,
+   "store_id": 8,
+   "keyword": "수영역 점심 맛집",
+   "created_at": "2026-11-22T20:41:32.525487+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 773,
+   "store_id": 8,
+   "keyword": "수영 혼밥",
+   "created_at": "2026-11-22T20:41:34.182828+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 774,
+   "store_id": 8,
+   "keyword": "수영역 혼밥",
+   "created_at": "2026-11-23T20:40:44.915128+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 775,
+   "store_id": 8,
+   "keyword": "수영 보쌈",
+   "created_at": "2026-11-23T20:40:46.739579+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 776,
+   "store_id": 8,
+   "keyword": "수영역 보쌈",
+   "created_at": "2026-11-23T20:40:48.832388+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 777,
+   "store_id": 8,
+   "keyword": "부산 칼국수",
+   "created_at": "2026-11-23T20:40:50.978329+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 778,
+   "store_id": 8,
+   "keyword": "부산 칼국수 맛집",
+   "created_at": "2026-11-23T20:40:52.713781+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 779,
+   "store_id": 8,
+   "keyword": "부산 물총칼국수",
+   "created_at": "2026-11-23T20:40:54.863424+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 780,
+   "store_id": 8,
+   "keyword": "수영 점심",
+   "created_at": "2026-11-23T20:40:56.242258+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 781,
+   "store_id": 7,
+   "keyword": "오이도 대게",
+   "created_at": "2026-11-23T20:40:57.529171+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 782,
+   "store_id": 7,
+   "keyword": "오이도 킹크랩",
+   "created_at": "2026-11-23T20:40:59.178749+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 783,
+   "store_id": 7,
+   "keyword": "오이도 꽃게",
+   "created_at": "2026-11-23T20:41:00.442505+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 784,
+   "store_id": 7,
+   "keyword": "오이도 꽃게찜",
+   "created_at": "2026-11-23T20:41:01.752371+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 785,
+   "store_id": 7,
+   "keyword": "오이도 조개",
+   "created_at": "2026-11-23T20:41:03.052617+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 786,
+   "store_id": 7,
+   "keyword": "오이도 점심",
+   "created_at": "2026-11-23T20:41:05.238326+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 787,
+   "store_id": 7,
+   "keyword": "오이도 가성비 횟집",
+   "created_at": "2026-11-23T20:41:06.582946+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 788,
+   "store_id": 7,
+   "keyword": "오이도 활어회",
+   "created_at": "2026-11-23T20:41:07.93512+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 789,
+   "store_id": 7,
+   "keyword": "오이도 매운탕",
+   "created_at": "2026-11-23T20:41:09.237341+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 790,
+   "store_id": 7,
+   "keyword": "오이도 오션뷰 횟집",
+   "created_at": "2026-11-23T20:41:10.147831+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 791,
+   "store_id": 7,
+   "keyword": "오이도 회덮밥",
+   "created_at": "2026-11-23T20:41:11.823533+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 792,
+   "store_id": 7,
+   "keyword": "오이도 해물칼국수",
+   "created_at": "2026-11-23T20:41:13.129833+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 793,
+   "store_id": 7,
+   "keyword": "오이도 대방어",
+   "created_at": "2026-11-23T20:41:14.431846+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 794,
+   "store_id": 7,
+   "keyword": "오이도 방어",
+   "created_at": "2026-11-23T20:41:15.725297+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 795,
+   "store_id": 7,
+   "keyword": "오이도 방어회",
+   "created_at": "2026-11-23T20:41:17.03185+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 796,
+   "store_id": 6,
+   "keyword": "울산 삼산 고기집",
+   "created_at": "2026-11-23T20:41:18.31853+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 797,
+   "store_id": 6,
+   "keyword": "울산 삼산 점심특선",
+   "created_at": "2026-11-23T20:41:19.66485+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 798,
+   "store_id": 6,
+   "keyword": "울산 삼산동 고기집",
+   "created_at": "2026-11-23T20:41:20.592564+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 799,
+   "store_id": 6,
+   "keyword": "울산 삼산 모임",
+   "created_at": "2026-11-23T20:41:21.924451+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 800,
+   "store_id": 6,
+   "keyword": "울산 삼산동 모임",
+   "created_at": "2026-11-23T20:41:23.232981+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 801,
+   "store_id": 5,
+   "keyword": "대구 장기동 맛집",
+   "created_at": "2026-11-23T20:41:24.495586+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 802,
+   "store_id": 5,
+   "keyword": "대구 장기동 돈까스",
+   "created_at": "2026-11-23T20:41:25.396847+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 803,
+   "store_id": 5,
+   "keyword": "대구 장기동 점심",
+   "created_at": "2026-11-23T20:41:26.649282+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 804,
+   "store_id": 5,
+   "keyword": "대구 장기동 혼밥",
+   "created_at": "2026-11-24T20:40:45.346078+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 805,
+   "store_id": 5,
+   "keyword": "대구 장기동 밥집",
+   "created_at": "2026-11-24T20:40:47.615349+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 806,
+   "store_id": 4,
+   "keyword": "해운대 피자 맛집",
+   "created_at": "2026-11-24T20:40:49.341512+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 807,
+   "store_id": 4,
+   "keyword": "해운대 파스타 맛집",
+   "created_at": "2026-11-24T20:40:50.650227+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 808,
+   "store_id": 3,
+   "keyword": "담양 대통밥",
+   "created_at": "2026-11-24T20:40:52.482375+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 809,
+   "store_id": 3,
+   "keyword": "죽녹원 맛집",
+   "created_at": "2026-11-24T20:40:54.33178+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 810,
+   "store_id": 3,
+   "keyword": "담양 메타프로방스",
+   "created_at": "2026-11-24T20:40:55.788884+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 811,
+   "store_id": 3,
+   "keyword": "담양 점심",
+   "created_at": "2026-11-24T20:40:57.62071+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 812,
+   "store_id": 3,
+   "keyword": "담양 애견동반 맛집",
+   "created_at": "2026-11-24T20:40:58.983558+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 813,
+   "store_id": 3,
+   "keyword": "담양 현지인 맛집",
+   "created_at": "2026-11-24T20:41:01.209456+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 814,
+   "store_id": 3,
+   "keyword": "담양 한정식",
+   "created_at": "2026-11-24T20:41:02.528308+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 815,
+   "store_id": 3,
+   "keyword": "담양 한식",
+   "created_at": "2026-11-24T20:41:03.540032+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 816,
+   "store_id": 3,
+   "keyword": "해운대 점심",
+   "created_at": "2026-11-24T20:41:04.903137+00:00",
+   "owner_id": null
+  }
+ ],
+ "store_keywords": [
+  {
+   "id": 712,
+   "store_id": 43,
+   "keyword": "울산 신정동 샤브샤브",
+   "created_at": "2026-11-09T13:21:10.748947+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 713,
+   "store_id": 43,
+   "keyword": "울산 신정동 가족외식",
+   "created_at": "2026-11-09T13:21:11.731701+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 714,
+   "store_id": 43,
+   "keyword": "울산 신정동 단체모임",
+   "created_at": "2026-11-09T13:21:12.641262+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 715,
+   "store_id": 38,
+   "keyword": "건데 데이트",
+   "created_at": "2026-11-09T13:21:13.577685+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 716,
+   "store_id": 37,
+   "keyword": "전포동 고기집",
+   "created_at": "2026-11-09T13:21:14.909246+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 717,
+   "store_id": 37,
+   "keyword": "전포동 고깃집",
+   "created_at": "2026-11-09T13:21:16.246174+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 718,
+   "store_id": 37,
+   "keyword": "전포동 삼겹살",
+   "created_at": "2026-11-09T13:21:17.562624+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 719,
+   "store_id": 37,
+   "keyword": "전포동 회식",
+   "created_at": "2026-11-09T13:21:18.924941+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 720,
+   "store_id": 36,
+   "keyword": "광안리버거",
+   "created_at": "2026-11-09T13:21:19.823912+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 721,
+   "store_id": 35,
+   "keyword": "부산 사직동 국밥",
+   "created_at": "2026-11-09T13:21:21.16184+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 722,
+   "store_id": 34,
+   "keyword": "오송 맛집",
+   "created_at": "2026-11-09T13:21:22.14172+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 723,
+   "store_id": 34,
+   "keyword": "오송 고기집",
+   "created_at": "2026-11-09T13:21:23.886012+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 724,
+   "store_id": 34,
+   "keyword": "오송역 고깃집",
+   "created_at": "2026-11-09T13:21:24.79353+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 725,
+   "store_id": 32,
+   "keyword": "대전대흥동맛집",
+   "created_at": "2026-11-09T13:21:25.741675+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 726,
+   "store_id": 32,
+   "keyword": "대전중앙로역맛집",
+   "created_at": "2026-11-09T13:21:26.62546+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 727,
+   "store_id": 32,
+   "keyword": "대전대흥동회식",
+   "created_at": "2026-11-09T13:21:27.947598+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 728,
+   "store_id": 32,
+   "keyword": "대전대흥동술집",
+   "created_at": "2026-11-09T13:21:28.850533+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 729,
+   "store_id": 30,
+   "keyword": "무동 맛집",
+   "created_at": "2026-11-09T13:21:29.821264+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 730,
+   "store_id": 30,
+   "keyword": "무동 고기집",
+   "created_at": "2026-11-09T13:21:30.72759+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 731,
+   "store_id": 30,
+   "keyword": "무동 고깃집",
+   "created_at": "2026-11-09T13:21:31.585936+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 732,
+   "store_id": 30,
+   "keyword": "무동 갈비",
+   "created_at": "2026-11-09T13:21:32.504641+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 733,
+   "store_id": 30,
+   "keyword": "무동 돼지갈비",
+   "created_at": "2026-11-09T13:21:33.826514+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 734,
+   "store_id": 29,
+   "keyword": "천안 한우",
+   "created_at": "2026-11-09T13:21:34.718408+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 735,
+   "store_id": 29,
+   "keyword": "천안 고기집",
+   "created_at": "2026-11-09T13:21:35.602362+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 736,
+   "store_id": 29,
+   "keyword": "천안 고깃집",
+   "created_at": "2026-11-09T13:21:36.525489+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 737,
+   "store_id": 29,
+   "keyword": "업성동 맛집",
+   "created_at": "2026-11-09T13:21:37.424761+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 738,
+   "store_id": 29,
+   "keyword": "천안 소고기",
+   "created_at": "2026-11-09T13:21:38.313219+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 739,
+   "store_id": 29,
+   "keyword": "천안 갈비",
+   "created_at": "2026-11-09T13:21:39.218136+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 740,
+   "store_id": 29,
+   "keyword": "천안 소갈비",
+   "created_at": "2026-11-09T13:21:40.108846+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 741,
+   "store_id": 29,
+   "keyword": "천안 차돌박이",
+   "created_at": "2026-11-09T13:21:41.007842+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 742,
+   "store_id": 7,
+   "keyword": "시흥 맛집",
+   "created_at": "2026-11-09T13:38:40.671981+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 743,
+   "store_id": 7,
+   "keyword": "정왕동 쭈꾸미",
+   "created_at": "2026-11-09T13:38:42.80916+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 744,
+   "store_id": 7,
+   "keyword": "시흥 쭈꾸미",
+   "created_at": "2026-11-09T13:38:44.591561+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 745,
+   "store_id": 7,
+   "keyword": "정왕동 맛집",
+   "created_at": "2026-11-09T13:38:46.364654+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 746,
+   "store_id": 7,
+   "keyword": "시흥 정왕동 맛집",
+   "created_at": "2026-11-09T13:38:48.068097+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 747,
+   "store_id": 6,
+   "keyword": "울산 삼산 점심 특선",
+   "created_at": "2026-11-09T13:38:51.54115+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 748,
+   "store_id": 6,
+   "keyword": "울산삼산회식",
+   "created_at": "2026-11-09T13:38:52.908137+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 749,
+   "store_id": 32,
+   "keyword": "대전대흥동육회",
+   "created_at": "2026-11-09T20:31:39.886381+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 750,
+   "store_id": 32,
+   "keyword": "대전대흥동뭉티기",
+   "created_at": "2026-11-09T20:31:40.889972+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 751,
+   "store_id": 30,
+   "keyword": "무동 외식",
+   "created_at": "2026-11-09T20:31:42.202047+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 752,
+   "store_id": 30,
+   "keyword": "무동 가족외식",
+   "created_at": "2026-11-09T20:31:43.571468+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 753,
+   "store_id": 30,
+   "keyword": "무동 회식",
+   "created_at": "2026-11-09T20:31:44.852427+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 754,
+   "store_id": 30,
+   "keyword": "무동 점심",
+   "created_at": "2026-11-09T20:31:46.6335+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 755,
+   "store_id": 30,
+   "keyword": "무동 저녁",
+   "created_at": "2026-11-09T20:31:47.545269+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 756,
+   "store_id": 29,
+   "keyword": "천안 삼겹살",
+   "created_at": "2026-11-09T20:31:48.939988+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 757,
+   "store_id": 29,
+   "keyword": "천안 돼지고기",
+   "created_at": "2026-11-09T20:31:49.896661+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 758,
+   "store_id": 29,
+   "keyword": "천안 갈비탕",
+   "created_at": "2026-11-09T20:31:51.200739+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 759,
+   "store_id": 29,
+   "keyword": "천안 육회비빔밥",
+   "created_at": "2026-11-09T20:31:52.132942+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 760,
+   "store_id": 29,
+   "keyword": "천안 한우국밥",
+   "created_at": "2026-11-09T20:31:53.818415+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 761,
+   "store_id": 29,
+   "keyword": "천안 점심",
+   "created_at": "2026-11-09T20:31:54.711527+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 762,
+   "store_id": 29,
+   "keyword": "천안 점심 맛집",
+   "created_at": "2026-11-09T20:31:56.000414+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 763,
+   "store_id": 29,
+   "keyword": "천안 저녁",
+   "created_at": "2026-11-09T20:31:57.403488+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 764,
+   "store_id": 29,
+   "keyword": "천안 저녁 맛집",
+   "created_at": "2026-11-09T20:31:58.30709+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 765,
+   "store_id": 29,
+   "keyword": "천안 회식",
+   "created_at": "2026-11-09T20:31:59.192409+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 766,
+   "store_id": 29,
+   "keyword": "천안 단체회식",
+   "created_at": "2026-11-09T20:32:00.087241+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 767,
+   "store_id": 28,
+   "keyword": "송도 저녁맛집",
+   "created_at": "2026-11-09T20:32:01.827666+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 768,
+   "store_id": 27,
+   "keyword": "석촌동맛집",
+   "created_at": "2026-11-09T20:32:03.120348+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 769,
+   "store_id": 27,
+   "keyword": "석촌 점심",
+   "created_at": "2026-11-09T20:32:04.413628+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 770,
+   "store_id": 27,
+   "keyword": "석촌 점심 맛집",
+   "created_at": "2026-11-09T20:32:05.339981+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 771,
+   "store_id": 27,
+   "keyword": "석촌 저녁",
+   "created_at": "2026-11-09T20:32:06.680369+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 772,
+   "store_id": 27,
+   "keyword": "석촌 저녁 맛집",
+   "created_at": "2026-11-09T20:32:08.353089+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 773,
+   "store_id": 27,
+   "keyword": "석촌역 점심",
+   "created_at": "2026-11-09T20:32:09.317581+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 774,
+   "store_id": 27,
+   "keyword": "석촌역 밥집",
+   "created_at": "2026-11-09T20:32:10.712566+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 775,
+   "store_id": 27,
+   "keyword": "석촌 쭈꾸미",
+   "created_at": "2026-11-09T20:32:12.032965+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 776,
+   "store_id": 27,
+   "keyword": "석촌역 쭈꾸미",
+   "created_at": "2026-11-09T20:32:12.963763+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 777,
+   "store_id": 27,
+   "keyword": "석촌 외식",
+   "created_at": "2026-11-09T20:32:13.831725+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 778,
+   "store_id": 27,
+   "keyword": "석촌 삼겹살",
+   "created_at": "2026-11-09T20:32:14.741933+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 779,
+   "store_id": 27,
+   "keyword": "석촌 냉삼",
+   "created_at": "2026-11-10T20:31:04.962495+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 780,
+   "store_id": 27,
+   "keyword": "석촌 닭발",
+   "created_at": "2026-11-10T20:31:07.311676+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 781,
+   "store_id": 27,
+   "keyword": "석촌역 삼겹살",
+   "created_at": "2026-11-10T20:31:09.557785+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 782,
+   "store_id": 27,
+   "keyword": "석촌 맛집",
+   "created_at": "2026-11-10T20:31:11.700002+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 783,
+   "store_id": 27,
+   "keyword": "송파역 맛집",
+   "created_at": "2026-11-10T20:31:13.80741+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 784,
+   "store_id": 26,
+   "keyword": "해운대시장 먹거리",
+   "created_at": "2026-11-10T20:31:15.605477+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 785,
+   "store_id": 26,
+   "keyword": "해운대 맥주",
+   "created_at": "2026-11-10T20:31:16.936256+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 786,
+   "store_id": 25,
+   "keyword": "부산 부곡동 한식",
+   "created_at": "2026-11-10T20:31:18.965427+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 787,
+   "store_id": 25,
+   "keyword": "부산 부곡동 밥집",
+   "created_at": "2026-11-10T20:31:21.176641+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 788,
+   "store_id": 25,
+   "keyword": "부산 부곡동 술집",
+   "created_at": "2026-11-10T20:31:23.172305+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 789,
+   "store_id": 25,
+   "keyword": "부산cc 맛집",
+   "created_at": "2026-11-10T20:31:25.011217+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 790,
+   "store_id": 25,
+   "keyword": "부산 부곡동 룸식당",
+   "created_at": "2026-11-10T20:31:27.196075+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 791,
+   "store_id": 25,
+   "keyword": "부산 부곡동 소고기",
+   "created_at": "2026-11-10T20:31:29.014812+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 792,
+   "store_id": 25,
+   "keyword": "부산 부곡동 가족외식",
+   "created_at": "2026-11-10T20:31:30.751218+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 793,
+   "store_id": 25,
+   "keyword": "부산 부곡동 외식",
+   "created_at": "2026-11-10T20:31:33.033547+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 794,
+   "store_id": 25,
+   "keyword": "부산 부곡동 저녁",
+   "created_at": "2026-11-10T20:31:34.84147+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 795,
+   "store_id": 25,
+   "keyword": "부산 부곡동 점심",
+   "created_at": "2026-11-10T20:31:36.627306+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 796,
+   "store_id": 25,
+   "keyword": "부산 부곡동 회식",
+   "created_at": "2026-11-10T20:31:38.397241+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 797,
+   "store_id": 25,
+   "keyword": "부산 부곡동 고깃집",
+   "created_at": "2026-11-10T20:31:40.165443+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 798,
+   "store_id": 25,
+   "keyword": "부산 부곡동 고기집",
+   "created_at": "2026-11-10T20:31:41.439243+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 799,
+   "store_id": 25,
+   "keyword": "부산 부곡동 한우",
+   "created_at": "2026-11-10T20:31:43.232784+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 800,
+   "store_id": 25,
+   "keyword": "부산 부곡동 맛집",
+   "created_at": "2026-11-10T20:31:44.56191+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 801,
+   "store_id": 24,
+   "keyword": "권선동 맛집",
+   "created_at": "2026-11-10T20:31:45.853688+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 802,
+   "store_id": 24,
+   "keyword": "권선동 밥집",
+   "created_at": "2026-11-10T20:31:46.767847+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 803,
+   "store_id": 24,
+   "keyword": "권선동 스시",
+   "created_at": "2026-11-10T20:31:48.518369+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 804,
+   "store_id": 24,
+   "keyword": "권선동 초밥",
+   "created_at": "2026-11-10T20:31:49.432023+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 805,
+   "store_id": 24,
+   "keyword": "권선동 점심",
+   "created_at": "2026-11-10T20:31:51.216604+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 806,
+   "store_id": 24,
+   "keyword": "수원시청역 맛집",
+   "created_at": "2026-11-10T20:31:52.626844+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 807,
+   "store_id": 24,
+   "keyword": "수원시청역 밥집",
+   "created_at": "2026-11-10T20:31:53.924351+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 808,
+   "store_id": 24,
+   "keyword": "수원시청역 스시",
+   "created_at": "2026-11-10T20:31:55.296539+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 816,
+   "store_id": 24,
+   "keyword": "수원시청역 초밥",
+   "created_at": "2026-11-11T20:30:55.158449+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 817,
+   "store_id": 24,
+   "keyword": "수원시청역 점심",
+   "created_at": "2026-11-11T20:30:57.847178+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 818,
+   "store_id": 24,
+   "keyword": "수원시청 맛집",
+   "created_at": "2026-11-11T20:31:00.090884+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 819,
+   "store_id": 24,
+   "keyword": "수원시청 밥집",
+   "created_at": "2026-11-11T20:31:02.302469+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 820,
+   "store_id": 24,
+   "keyword": "수원시청 스시",
+   "created_at": "2026-11-11T20:31:04.57883+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 821,
+   "store_id": 24,
+   "keyword": "수원시청 초밥",
+   "created_at": "2026-11-11T20:31:06.416653+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 822,
+   "store_id": 24,
+   "keyword": "수원시청 점심",
+   "created_at": "2026-11-11T20:31:08.576984+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 823,
+   "store_id": 18,
+   "keyword": "진주 혼밥",
+   "created_at": "2026-11-11T20:31:10.792965+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 824,
+   "store_id": 18,
+   "keyword": "진주 서부시장 맛집",
+   "created_at": "2026-11-11T20:31:12.610206+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 825,
+   "store_id": 18,
+   "keyword": "진주 칼국수",
+   "created_at": "2026-11-11T20:31:13.953378+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 826,
+   "store_id": 7,
+   "keyword": "정왕동 횟집",
+   "created_at": "2026-11-11T20:31:15.720599+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 827,
+   "store_id": 7,
+   "keyword": "시흥 횟집",
+   "created_at": "2026-11-11T20:31:17.480668+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 828,
+   "store_id": 7,
+   "keyword": "정왕동 회식",
+   "created_at": "2026-11-11T20:31:18.820066+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 829,
+   "store_id": 7,
+   "keyword": "시흥 애견동반 식당",
+   "created_at": "2026-11-11T20:31:20.542023+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 830,
+   "store_id": 7,
+   "keyword": "시흥 데이트",
+   "created_at": "2026-11-11T20:31:22.262512+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 831,
+   "store_id": 7,
+   "keyword": "시흥시 맛집",
+   "created_at": "2026-11-11T20:31:23.952929+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 832,
+   "store_id": 6,
+   "keyword": "울산삼산밥집",
+   "created_at": "2026-11-11T20:31:25.302523+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 833,
+   "store_id": 6,
+   "keyword": "울산삼산고기집",
+   "created_at": "2026-11-11T20:31:26.209069+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 834,
+   "store_id": 6,
+   "keyword": "울산삼산고깃집",
+   "created_at": "2026-11-11T20:31:28.389749+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 835,
+   "store_id": 6,
+   "keyword": "울산 삼산 데이트",
+   "created_at": "2026-11-11T20:31:30.073881+00:00",
+   "owner_id": null
+  },
+  {
+   "id": 836,
+   "store_id": 3,
+   "keyword": "담양 한식 맛집",
+   "created_at": "2026-11-11T20:31:31.426721+00:00",
+   "owner_id": null
+  }
+ ],
+ "note": "2026-12-05 소유자 없는(owner_id null) 키워드 백업. 수정 전 상태. 되돌리기: 이 파일의 id 목록으로 owner_id=null 복원"
+}
