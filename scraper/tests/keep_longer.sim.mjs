@@ -13,6 +13,7 @@ process.env.CRON_SECRET = 'cron';
 
 // 가짜 표: place_rankings 행 {owner_id, keyword, checked_date, rank, place_id}
 let T = [];
+let M = [], META_TABLE = true;   // place_keyword_days 가짜 표
 const calls = [];
 globalThis.fetch = async (url, opt = {}) => {
   const u = new URL(url);
@@ -26,13 +27,18 @@ globalThis.fetch = async (url, opt = {}) => {
     (!q.checked_date || (q.checked_date.startsWith('eq.') ? r.checked_date === q.checked_date.slice(3) : r.checked_date >= q.checked_date.slice(4))) &&
     (!q.owner_id || r.owner_id === q.owner_id.slice(3)) &&
     (!owner || r.owner_id === owner) &&
-    (!q.rank || (q.rank.startsWith('eq.') ? r.rank === +q.rank.slice(3) : q.rank.slice(4, -1).split(',').map(Number).includes(r.rank)));
+    (!q.rank || (q.rank.startsWith('eq.') ? r.rank === +q.rank.slice(3) : q.rank.startsWith('lte.') ? r.rank <= +q.rank.slice(4) : q.rank.slice(4, -1).split(',').map(Number).includes(r.rank)));
   if (p === '/rpc/save_place_rankings_atomic') {
     const b = JSON.parse(opt.body);
     const o = b.p_owner || owner;
     T = T.filter((r) => !(r.keyword === b.p_keyword && r.checked_date === b.p_checked_date && r.owner_id === o));
     for (const r of b.p_rows) T.push({ owner_id: o, keyword: b.p_keyword, checked_date: b.p_checked_date, rank: r.rank, place_id: r.place_id });
     return reply(b.p_rows.length);
+  }
+  if (p === '/place_keyword_days') {   // 네이버 전체 개수 표(2026-12-05). META_TABLE=false 면 '표 없음'(404) 흉내
+    if (!META_TABLE) return reply({ message: 'relation "public.place_keyword_days" does not exist' }, 404);
+    for (const r of JSON.parse(opt.body)) { M = M.filter((x) => !(x.owner_id === r.owner_id && x.keyword === r.keyword && x.checked_date === r.checked_date)); M.push(r); }
+    return reply([], 201);
   }
   if (p === '/place_rankings') {
     let rows = T.filter(filt);
@@ -58,8 +64,8 @@ const D = '2026-12-05';
 console.log('■ 1) 저장 규칙');
 let r = await call('save_place_rankings', { keyword: 'k1', owner_id: 'A', checked_date: D, rows: list(300), keep_longer: true });
 check(r.kept === 'new' && lenOf('A', 'k1', D) === 300, `아침 300 → 저장(kept=${r.kept})`);
-r = await call('save_place_rankings', { keyword: 'k1', owner_id: 'A', checked_date: D, rows: list(50, 900), keep_longer: true });
-check(r.kept === 'existing' && r.existing === 300 && lenOf('A', 'k1', D) === 300, `저녁 50 → 기존 300 유지(kept=${r.kept}, existing=${r.existing})`);
+r = await call('save_place_rankings', { keyword: 'k1', owner_id: 'A', checked_date: D, rows: list(50), keep_longer: true });
+check(r.kept === 'existing' && r.existing === 300 && lenOf('A', 'k1', D) === 300, `저녁 50(상위 5곳 같음) → 기존 300 유지(kept=${r.kept}, existing=${r.existing}, 겹침 ${r.top_overlap}/${r.top_k})`);
 check(T.find((x) => x.keyword === 'k1' && x.rank === 1).place_id === '1', '유지된 목록은 아침 것(1위 place 그대로)');
 await call('save_place_rankings', { keyword: 'k2', owner_id: 'A', checked_date: D, rows: list(50), keep_longer: true });
 r = await call('save_place_rankings', { keyword: 'k2', owner_id: 'A', checked_date: D, rows: list(300, 500), keep_longer: true });
@@ -71,6 +77,30 @@ r = await call('save_place_rankings', { keyword: 'k3', owner_id: 'B', checked_da
 check(r.kept === 'new' && lenOf('B', 'k3', D) === 50 && lenOf('A', 'k3', D) === 300, '계정별로 따로 판단(B 는 자기 기존 목록이 없으므로 저장, A 300 그대로)');
 r = await call('save_place_rankings', { keyword: 'k1', owner_id: 'A', checked_date: '2026-12-06', rows: list(50), keep_longer: true });
 check(r.kept === 'new' && lenOf('A', 'k1', '2026-12-06') === 50, '다른 날짜는 영향 없음(다음 날 50 은 그대로 저장)');
+
+console.log('\n■ 1-2) 일관성 확인(상위 5곳 비교, 2026-12-05)');
+// 상위 changed 개를 다른 place 로 바꾼 목록(나머지는 기존과 같은 place)
+const shifted = (n, changed) => list(n).map((x, i) => (i < changed ? { ...x, placeId: String(9000 + i) } : x));
+await call('save_place_rankings', { keyword: 'c1', owner_id: 'A', checked_date: D, rows: list(300), keep_longer: true });
+r = await call('save_place_rankings', { keyword: 'c1', owner_id: 'A', checked_date: D, rows: shifted(50, 2), keep_longer: true });
+check(r.kept === 'existing' && lenOf('A', 'c1', D) === 300, `상위 5곳 중 3곳 겹침(60%) → 기존 300 유지 (겹침 ${r.top_overlap}/${r.top_k})`);
+r = await call('save_place_rankings', { keyword: 'c1', owner_id: 'A', checked_date: D, rows: shifted(50, 3), keep_longer: true });
+check(r.kept === 'new' && r.reason === 'top_mismatch' && r.top_overlap === 2 && lenOf('A', 'c1', D) === 50, `2곳만 겹침 → 오염 의심, 긴 목록 유지 안 하고 이번 50 저장 (reason=${r.reason})`);
+check(T.find((x) => x.keyword === 'c1' && x.rank === 1 && x.owner_id === 'A').place_id === '9000', '저장된 목록은 이번 회차 것(가드를 통과한 새 목록)');
+await call('save_place_rankings', { keyword: 'c2', owner_id: 'A', checked_date: D, rows: list(300), keep_longer: true });
+r = await call('save_place_rankings', { keyword: 'c2', owner_id: 'A', checked_date: D, rows: list(50, 900), keep_longer: true });
+check(r.kept === 'new' && r.top_overlap === 0 && lenOf('A', 'c2', D) === 50, '상위 5곳 전부 다름(다른 검색 결과가 섞인 경우) → 이번 목록 저장');
+await call('save_place_rankings', { keyword: 'c3', owner_id: 'A', checked_date: D, rows: list(120), keep_longer: true });
+r = await call('save_place_rankings', { keyword: 'c3', owner_id: 'A', checked_date: D, rows: list(2), keep_longer: true });
+check(r.kept === 'existing' && r.top_k === 2 && lenOf('A', 'c3', D) === 120, '짧은 쪽이 2곳이면 상위 2곳으로 비교(2/2) → 기존 유지');
+r = await call('save_place_rankings', { keyword: 'c3', owner_id: 'A', checked_date: D, rows: shifted(2, 1), keep_longer: true });
+check(r.kept === 'new' && lenOf('A', 'c3', D) === 2, '2곳 중 1곳만 겹침(50%) → 이번 목록 저장');
+await call('save_place_rankings', { keyword: 'c4', owner_id: 'A', checked_date: D, rows: list(300), keep_longer: true });
+await call('save_place_rankings', { keyword: 'c4', owner_id: 'B', checked_date: D, rows: shifted(300, 5), keep_longer: true });
+r = await call('save_place_rankings', { keyword: 'c4', owner_id: 'A', checked_date: D, rows: list(50), keep_longer: true });
+check(r.kept === 'existing' && r.top_overlap === 5, '비교는 자기 계정 목록과만(B 의 다른 목록과 섞이지 않음)');
+const cc = await call('get_place_collected_dates', { keywords: ['c1', 'c2'], days: 31 }, false);
+check(cc.result.c1.includes(D) && (cc.cut.c1 || {})[D] === 50 && (cc.cut.c2 || {})[D] === 50, '오염 의심으로 새 목록을 저장한 날: 수집됨 O, 화면은 "50위 밖(확인 불가)"(저장된 목록과 일치)');
 
 console.log('\n■ 2) "수집됨" 판정·화면 날짜 상태');
 let c = await call('get_place_collected_dates', { keywords: ['k1', 'k2', 'k4'], days: 31 }, false);
@@ -91,6 +121,28 @@ T = [];
 await call('save_place_rankings', { keyword: 'u1', owner_id: 'A', checked_date: D, rows: list(300), keep_longer: true });
 r = await call('save_place_rankings', { keyword: 'u1', checked_date: D, rows: list(50), keep_longer: true }, false);
 check(r.kept === undefined && lenOf('A', 'u1', D) === 50, '크론이 아니면 keep_longer 무시 → 덮어씀(사용자가 누른 즉시 조회 결과가 보여야 함)');
+
+console.log('\n■ 5) 네이버 전체 개수 표(place_keyword_days, 2026-12-05)');
+T = []; M = [];
+const meta = (total, run, got) => ({ total, run, pages: [{ src: 'own', start: 1, status: 200, got: Math.min(100, got) }, { src: 'direct', start: 101, status: 200, got: Math.max(0, got - 100) }, { src: 'direct', start: 201, status: 429, got: 0, token: 'x' }] });
+r = await call('save_place_rankings', { keyword: 'm1', owner_id: 'A', checked_date: D, rows: list(200), keep_longer: true, list_meta: meta(861, 'am', 200) });
+let m = M.find((x) => x.keyword === 'm1');
+check(r.meta_saved === true && m && m.got === 200 && m.total === 861 && m.run === 'am' && m.pages.length === 3 && m.pages[2].st === 429, `아침 200곳 저장 → 표에 got 200·total 861·am·요청 3건(429 포함) 기록`);
+check(m && !('token' in m.pages[2]) && Object.keys(m.pages[2]).sort().join(',') === 'g,s,src,st', '요청 기록은 정해진 4개 항목만 남김(다른 값은 버림)');
+r = await call('save_place_rankings', { keyword: 'm1', owner_id: 'A', checked_date: D, rows: list(100), keep_longer: true, list_meta: meta(861, 'pm', 100) });
+m = M.find((x) => x.keyword === 'm1');
+check(r.kept === 'existing' && m.got === 200 && m.run === 'am' && M.length === 1, '저녁 100곳(기존 200 유지) → 표도 아침 기록 그대로(남은 목록과 짝이 맞음)');
+r = await call('save_place_rankings', { keyword: 'm1', owner_id: 'A', checked_date: D, rows: list(300), keep_longer: true, list_meta: meta(861, 'pm', 300) });
+m = M.find((x) => x.keyword === 'm1');
+check(r.kept === 'new' && m.got === 300 && m.run === 'pm' && M.length === 1, '저녁 300곳(더 김) 저장 → 표도 저녁 기록으로 갱신(행 1개 유지)');
+r = await call('save_place_rankings', { keyword: 'm2', owner_id: 'A', checked_date: D, rows: list(50), list_meta: meta(50, 'manual', 50) }, false);
+check(!M.find((x) => x.keyword === 'm2'), '크론이 아닌 저장(사용자 즉시 조회)은 표에 쓰지 않음(service role 전용)');
+META_TABLE = false;
+r = await call('save_place_rankings', { keyword: 'm3', owner_id: 'A', checked_date: D, rows: list(120), keep_longer: true, list_meta: meta(500, 'am', 120) });
+check(r.ok && r.meta_saved === false && lenOf('A', 'm3', D) === 120, '표가 없거나 실패해도 순위 저장은 그대로 성공(meta_saved=false만 남음)');
+META_TABLE = true;
+r = await call('save_place_rankings', { keyword: 'm4', owner_id: 'A', checked_date: D, rows: list(80), keep_longer: true });
+check(r.ok && r.meta_saved === undefined && !M.find((x) => x.keyword === 'm4'), 'list_meta 를 안 보내는 옛 수집기 → 예전과 똑같이 동작');
 
 console.log(`\n=== ${fail ? fail + '건 실패' : '전부 통과'} ===`);
 process.exit(fail ? 1 : 0);

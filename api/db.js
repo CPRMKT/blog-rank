@@ -251,7 +251,24 @@ export default async function handler(req, res) {
           method: 'POST',
           body: JSON.stringify({ p_keyword: data.keyword, p_checked_date: checkedDate, p_owner: cronOwner || null, p_rows: rows }),
         });
-        return res.status(200).json({ ok: true, saved: typeof saved2 === 'number' ? saved2 : rows.length, atomic: true, kept: 'new', existing, incoming: rows.length, ...(mismatch ? { reason: 'top_mismatch', ...mismatch } : {}) });
+        // 네이버 전체 개수(total) 기록(2026-12-05 승인): 새 표 place_keyword_days 에만 쓴다(place_rankings 는 그대로).
+        // 저장한 목록과 짝이 맞도록 '이번 목록을 저장한 경우'에만 쓴다(기존 목록을 유지했으면 아침 기록이 그대로 맞다).
+        // 표가 없거나 실패해도 순위 저장에는 영향이 없다(결과에 meta_saved 만 남김).
+        let metaSaved = null;
+        const lm = data.list_meta;
+        if (lm && typeof lm === 'object' && cronOwner) {
+          try {
+            const toInt = (v) => (Number.isInteger(v) && v >= 0 ? v : null);
+            const pages = Array.isArray(lm.pages) ? lm.pages.slice(0, 8).map((p) => ({ s: toInt(p.start), st: toInt(p.status), g: toInt(p.got), src: p.src === 'own' ? 'own' : 'direct' })) : null;
+            await supaFetch('/place_keyword_days?on_conflict=owner_id,keyword,checked_date', {
+              method: 'POST',
+              headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
+              body: JSON.stringify([{ owner_id: cronOwner, keyword: data.keyword, checked_date: checkedDate, got: rows.length, total: toInt(lm.total), run: ['am', 'pm', 'manual'].includes(lm.run) ? lm.run : null, pages, updated_at: new Date().toISOString() }]),
+            });
+            metaSaved = true;
+          } catch (e) { metaSaved = false; }
+        }
+        return res.status(200).json({ ok: true, saved: typeof saved2 === 'number' ? saved2 : rows.length, atomic: true, kept: 'new', existing, incoming: rows.length, ...(mismatch ? { reason: 'top_mismatch', ...mismatch } : {}), ...(metaSaved === null ? {} : { meta_saved: metaSaved }) });
       }
       const saved = await supaFetch('/rpc/save_place_rankings_atomic', {
         method: 'POST',
