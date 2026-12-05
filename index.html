@@ -1228,6 +1228,7 @@ td.bt-pre{background:var(--surface-2,#f7f8fa);opacity:.55}
         </div>
 
         <div id="ptDiscNote" class="pt-discnote" style="display:none"></div>
+        <div id="ptCutNote" class="pt-discnote" style="display:none"></div>
         <div id="ptCards"><div class="pt-empty">키워드를 등록하면 순위 추적이 시작됩니다.</div></div>
 
         <div class="notice" style="font-size:12px;color:var(--muted);line-height:1.7;padding:14px 16px;background:var(--surface-3);border:1px solid var(--line);border-radius:var(--r-card);margin-top:var(--sp-2)">
@@ -2975,7 +2976,8 @@ async function srRun(){
       if(low) acts.push({p:4,t:'<b>50위 밖 키워드 '+low+'개</b> — 플레이스 정보(사진·메뉴·소식)와 리뷰를 보강하세요.'});
       set('srS4','<table class="sr-tbl"><tr><th>키워드</th><th>월 검색량</th><th>현재 순위</th><th>진단</th></tr>'
         +rows.map(r=>'<tr><td>'+escapeHtml(r.k)+'</td><td>'+(r.v?srFmt(r.v):'<span class="sr-mutev">10 미만</span>')+'</td><td>'+(r.rank==null?(r.cut?'<span class="sr-mutev" title="네이버가 '+r.cut+'위까지만 보내 줘서 그 아래는 확인하지 못했습니다">'+r.cut+'위 밖(확인 불가)</span>':'<span class="sr-mutev">300위 밖</span>'):r.rank+'위')+'</td><td class="'+r.cls+'">'+r.verdict+'</td></tr>').join('')
-        +'</table>');
+        +'</table>'
+        +(rows.some(r=>r.cut)?'<div class="sr-desc" style="margin-top:8px">ⓘ '+escapeHtml(PT_CUT_NOTE)+'</div>':''));   // 회원 안내(2026-12-05 승인)
     }
 
     // ── D. 섹션 3: 노출 가능성(저장 데이터 재사용, 없으면 실측·순차) ──
@@ -4689,6 +4691,7 @@ const ptQueue=[]; let ptQBusy=false;
 const ptFailedKw=new Set();  // "storeId|키워드" — 수집 최종 실패(오늘 칸 "재시도 대기")
 let ptHeldKw=new Set();     // 키워드 — 오늘 배치가 0곳 응답을 받아 저장 보류(오늘 칸 "보류")
 let ptNotRunKw=new Set();   // 키워드 — 오늘 배치가 시도조차 못 함(중단). '-'(미노출)와 구분해 "오늘 미수집"
+const PT_CUT_NOTE="10/06 이후 일부 키워드는 네이버가 상위 50위(일부는 100~250위)까지만 보내 주어, 그 아래 순위는 'N위 밖(확인 불가)'으로 표시됩니다. 300위 밖이라는 뜻이 아닙니다.";   // 회원 안내(2026-12-05 승인) — 카드·SEO 4번 공용
 let ptCut={};               // 키워드 -> {날짜: N} 그날 목록이 N위(50의 배수, 300 미만)에서 끊김 → '-' 대신 "N위 밖(확인 불가)"
 let ptCollected={};         // 키워드 -> Set(수집 기록이 있는 날짜). 우리 매장 행이 없는 날이
                             // '정상 미노출'인지 '수집 기록 없음'인지 가르는 유일한 근거다.
@@ -5243,11 +5246,12 @@ function ptRenderCards(){
   const detail=document.getElementById('ptDetail').checked;
   document.getElementById('ptLegend').style.display=detail?'flex':'none';
   const discNote=document.getElementById('ptDiscNote'); if(discNote) discNote.style.display='none';
+  const cutNote=document.getElementById('ptCutNote'); if(cutNote) cutNote.style.display='none';
   if(!ptKeywords.length){ cards.innerHTML='<div class="pt-empty">키워드를 등록하면 순위 추적이 시작됩니다.</div>'; return; }
   const allDates=ptDates(PT_DAYS_EXPANDED);
   // 30일 창이 2026-10-26~11-10 에 걸리면 버린 값 목록을 받아 다시 그린다(받기 전엔 '수집 안 됨' 으로 보임)
   if(!placeDiscData && placeDiscInWin(allDates)){ placeDiscLoad().then(m=>{ if(m) ptRenderCards(); }); }
-  let anyDisc=false;
+  let anyDisc=false, anyCut=false;
   const ptStName=escapeHtml((ptStore()||{}).name||'');
   // keyword -> date -> row
   const map={}; for(const kw of ptKeywords) map[kw]={};
@@ -5274,7 +5278,7 @@ function ptRenderCards(){
         else inner=`<div class="pt-day-body"><span class="pt-nocollect" title="이 날은 수집 기록이 없습니다 — 순위가 없었다는 뜻이 아닙니다">수집 안 됨</span></div>`;  // 가짜 미노출 방지
         if(disc) anyDisc=true;
       }
-      else if(!row && ptCut[kw] && ptCut[kw][d]){ const n=ptCut[kw][d]; inner=`<div class="pt-day-body"><span class="pt-cut" title="이 날은 네이버가 ${n}위까지만 보내 줘서 ${n+1}~300위는 확인하지 못했습니다 — 300위 밖이라는 뜻이 아닙니다">${n}위 밖<small>(확인 불가)</small></span></div>`; }  // 끊긴 목록: '-'(300위 밖)로 보이면 안 됨
+      else if(!row && ptCut[kw] && ptCut[kw][d]){ const n=ptCut[kw][d]; anyCut=true; inner=`<div class="pt-day-body"><span class="pt-cut" title="이 날은 네이버가 ${n}위까지만 보내 줘서 ${n+1}~300위는 확인하지 못했습니다 — 300위 밖이라는 뜻이 아닙니다">${n}위 밖<small>(확인 불가)</small></span></div>`; }  // 끊긴 목록: '-'(300위 밖)로 보이면 안 됨
       else if(!row){ inner=`<div class="pt-day-body"><span class="pt-rank none">-</span></div>`; }  // 수집은 됐고 300위 안에 없음 = 정상 미노출
       else{
         // 변동 기준: 전체 30일 범위에서 더 오래된, 데이터 있는 가장 가까운 날(prior)
@@ -5323,6 +5327,8 @@ function ptRenderCards(){
     discNote.innerHTML='ⓘ <b>10/26~11/10</b> 순위는 11/21 에 백업에서 되살렸습니다(리뷰 수·저장 수는 백업에 없어 <b>-</b>). 그중 <b>수집 오류로 판정돼 버린 값</b>은 <b style="color:#b91c1c">오류 제외</b>로 표시합니다 — 순위가 없었다는 뜻이 아닙니다.';
     discNote.style.display='';
   }
+  // 회원 안내 한 줄(2026-12-05 승인 문구 그대로): 보이는 칸에 "N위 밖(확인 불가)"가 하나라도 있을 때만
+  if(cutNote && anyCut){ cutNote.textContent='ⓘ '+PT_CUT_NOTE; cutNote.style.display=''; }
 }
 </script>
 </body>

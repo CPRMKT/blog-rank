@@ -104,7 +104,7 @@ td.r{text-align:right;font-variant-numeric:tabular-nums;font-weight:700;color:va
     // 플레이스 순위
     h += '<div class="sec">플레이스 순위 <span class="tag">'+(j.placeKeywords||[]).length+'개 키워드</span></div>';
     if(!(j.placeKeywords||[]).length){ h += '<div class="card"><div class="msg">등록된 플레이스 키워드가 없습니다.</div></div>'; }
-    var byKw = {};
+    var byKw = {}, anyCut = false;
     (j.placeRows||[]).forEach(function(r){ (byKw[r.keyword]=byKw[r.keyword]||{})[r.checked_date]=r; });
     (j.placeKeywords||[]).forEach(function(k){
       var created = k.created_at ? KST(new Date(k.created_at)) : '';
@@ -123,12 +123,15 @@ td.r{text-align:right;font-variant-numeric:tabular-nums;font-weight:700;color:va
           inner = '<div class="rk'+(row.rank<=3?' t1':'')+'">'+row.rank+'</div>'+chg;
         } else if(created && d < created){ inner = '';
         } else if(!got[d]){ inner = '<span class="nc" title="그날 수집 기록이 없습니다">수집 안 됨</span>';
-        } else if(((j.cut||{})[k.keyword]||{})[d]){ var cn=j.cut[k.keyword][d]; inner = '<span class="nc" title="이 날은 네이버가 '+cn+'위까지만 보내 줘서 그 아래는 확인하지 못했습니다">'+cn+'위 밖<br>(확인 불가)</span>';
+        } else if(((j.cut||{})[k.keyword]||{})[d]){ var cn=j.cut[k.keyword][d]; anyCut=true; inner = '<span class="nc" title="이 날은 네이버가 '+cn+'위까지만 보내 줘서 그 아래는 확인하지 못했습니다">'+cn+'위 밖<br>(확인 불가)</span>';
         } else { inner = '<div class="none">-</div>'; }
         h += '<div class="d"><div class="dt">'+wd(d)+'</div>'+inner+'</div>';
       });
       h += '</div></div>';
     });
+
+    // 회원 안내 한 줄(2026-12-05 승인 문구 그대로): 보이는 칸에 끊긴 날이 있을 때만
+    if(anyCut) h += '<div class="note">ⓘ 10/06 이후 일부 키워드는 네이버가 상위 50위(일부는 100~250위)까지만 보내 주어, 그 아래 순위는 &#39;N위 밖(확인 불가)&#39;으로 표시됩니다. 300위 밖이라는 뜻이 아닙니다.</div>';
 
     // 블로그 순위
     h += '<div class="sec">블로그 순위 <span class="tag">'+(j.blogKeywords||[]).length+'개 키워드</span></div>';
