@@ -1,4 +1,6 @@
 // api/db.js
+import { isCompleteAllowlisted } from './_lib/listComplete.js';
+
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
@@ -235,7 +237,10 @@ export default async function handler(req, res) {
         const ex = await supaFetch(`/place_rankings?keyword=eq.${encodeURIComponent(data.keyword)}&checked_date=eq.${checkedDate}${ownerQ}&select=rank&order=rank.desc&limit=1`);
         const existing = Array.isArray(ex) && ex.length ? Number(ex[0].rank) || 0 : 0;
         let mismatch = null;
-        if (existing > rows.length) {
+        // 2026-12-11 승인: 허용 목록 응답이면서 받은 수 = 네이버 전체 수인 "완전한 목록"이면 비교 없이 그대로 저장
+        // (짧은 목록에서 한 곳이 빠졌을 뿐인데 '오염 의심'으로 걸리던 오경보 방지). 판정은 _lib/listComplete.js.
+        const complete = isCompleteAllowlisted(data.list_meta, rows.length);
+        if (existing > rows.length && !complete) {
           // 일관성 확인(2026-12-05 지시): 두 목록의 상위 k곳(k=min(5, 이번 목록 길이))이 60% 미만 겹치면 오염 의심.
           // 그때는 긴 목록을 고집하지 않고, 수집기 가드를 통과한 이번 목록을 저장한다(예전 덮어쓰기와 같은 동작).
           const k = Math.min(5, rows.length);
@@ -268,7 +273,7 @@ export default async function handler(req, res) {
             metaSaved = true;
           } catch (e) { metaSaved = false; }
         }
-        return res.status(200).json({ ok: true, saved: typeof saved2 === 'number' ? saved2 : rows.length, atomic: true, kept: 'new', existing, incoming: rows.length, ...(mismatch ? { reason: 'top_mismatch', ...mismatch } : {}), ...(metaSaved === null ? {} : { meta_saved: metaSaved }) });
+        return res.status(200).json({ ok: true, saved: typeof saved2 === 'number' ? saved2 : rows.length, atomic: true, kept: 'new', existing, incoming: rows.length, ...(complete && existing > rows.length ? { complete: true } : {}), ...(mismatch ? { reason: 'top_mismatch', ...mismatch } : {}), ...(metaSaved === null ? {} : { meta_saved: metaSaved }) });
       }
       const saved = await supaFetch('/rpc/save_place_rankings_atomic', {
         method: 'POST',

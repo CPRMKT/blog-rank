@@ -219,6 +219,9 @@ export async function scrapePlaceSearchDetailed(keyword, count = 50, budgetMs = 
     // 첫 페이지부터 입력 자리를 못 찾으면 스크랩 실패다. 0곳으로 위장하면 기존 스냅샷이
     // 0으로 덮이거나 화면에 가짜 미노출이 뜬다 → 명시적 에러로 올린다.
     if (listIdx < 0) throw new Error('목록 GraphQL 입력 없음(요청 캡처 오류)');
+    // 저장 쪽 '완전한 목록' 판정용(2026-12-11): 어떤 연산자 응답을 썼는지와 허용 목록 판정 결과를 함께 넘긴다.
+    meta.op = String(capArr[listIdx].operationName || '');
+    meta.listOk = isListOp(capArr[listIdx]);
 
     // ① 페이지가 스스로 받은 목록(보통 1~100위)을 그대로 쓴다. 신규 오픈 모듈 등 다른 op 은 보지 않는다
     //    (채택한 요청의 '목록 op' 자리 응답만 읽는다 — 10/30~11/09 오염 재발 방지).

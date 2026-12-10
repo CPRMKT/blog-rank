@@ -298,7 +298,7 @@ async function main() {
                 if (r.length === 0) { log(`  ⚠ "${h.keyword}" 대기 후에도 0곳 — 보류 유지`); continue; }
                 const sv = [];
                 for (const owner_id of h.owners) {
-                  sv.push(await saveList(h.keyword, owner_id, today, r, `"${h.keyword}"`, lastMeta ? { total: lastMeta.total, run: slot, pages: lastMeta.pages } : null));
+                  sv.push(await saveList(h.keyword, owner_id, today, r, `"${h.keyword}"`, lastMeta ? { total: lastMeta.total, run: slot, pages: lastMeta.pages, op: lastMeta.op, listOk: lastMeta.listOk } : null));
                   summary.saved++;
                 }
                 recordList(today, { kw: h.keyword, run: slot, via: 'retry', got: r.length, total: lastMeta && lastMeta.total, cut: lastMeta && lastMeta.cut, pages: lastMeta && lastMeta.pages, keptNew: sv.filter((x) => x.kept === 'new').length, keptExisting: sv.filter((x) => x.kept === 'existing').length, existing: Math.max(0, ...sv.map((x) => x.existing)), mismatch: sv.filter((x) => x.mismatch).length });
@@ -344,7 +344,7 @@ async function main() {
         // 이 키워드를 추적하는 각 계정에 대해 owner별로 저장. 같은 날 더 긴 목록이 있으면 그 목록을 유지한다.
         const sv = [];
         for (const owner_id of owners) {
-          sv.push(await saveList(keyword, owner_id, today, items, `"${keyword}"`, lastMeta ? { total: lastMeta.total, run: slot, pages: lastMeta.pages } : null));
+          sv.push(await saveList(keyword, owner_id, today, items, `"${keyword}"`, lastMeta ? { total: lastMeta.total, run: slot, pages: lastMeta.pages, op: lastMeta.op, listOk: lastMeta.listOk } : null));
           summary.saved++;
         }
         const keptEx = sv.filter((x) => x.kept === 'existing');

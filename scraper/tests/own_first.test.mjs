@@ -70,6 +70,14 @@ console.log('■ ① 정상 300곳');
   check(direct.length === 2 && direct[0].start === 101 && direct[1].start === 201 && direct.every((h) => h.display === 100), `직접 요청 2건(101·201, 100곳씩) — 실제 ${direct.map((h) => h.start + 'x' + h.display).join(',')}`);
   check(r.meta.own && r.meta.total === 5000 && r.meta.cut === false, `기록: 자체 응답 사용·전체 5000·끊김 아님 (${pg(r.meta)})`);
   check(!r.items.some((x) => /^open|^ad/.test(x.placeId)), '② 신규 오픈·광고 항목 섞이지 않음');
+  check(r.meta.op === 'getRestaurants' && r.meta.listOk === true, `기록: 쓴 연산자 이름·허용 판정(op=${r.meta.op}, listOk=${r.meta.listOk}) — 오픈 op 가 먼저 와도 목록 op`);
+}
+console.log('\n■ ④-2 원래 짧은 목록 = 완전한 목록 판정 재료(받은 수 = 전체 수, 허용 op)');
+{ const { isCompleteAllowlisted } = await import('../../api/_lib/listComplete.js');
+  const r = await run('짧은 맛집');
+  check(isCompleteAllowlisted({ total: r.meta.total, op: r.meta.op, listOk: r.meta.listOk, pages: r.meta.pages }, r.items.length), `83곳 = 전체 83 → 완전한 목록 (${pg(r.meta)})`);
+  const c = await run('끊김 맛집');
+  check(!isCompleteAllowlisted({ total: c.meta.total, op: c.meta.op, listOk: c.meta.listOk, pages: c.meta.pages }, c.items.length), '끊긴 목록 → 완전한 목록 아님');
 }
 console.log('\n■ ③ 2쪽부터 빈 목록(끊김)');
 { const r = await run('끊김 맛집');
