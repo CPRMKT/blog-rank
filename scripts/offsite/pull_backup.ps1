@@ -10,6 +10,8 @@ param(
   [string]$Remote = 'blogrank:/var/backups/blog-rank/daily'
 )
 $ErrorActionPreference = 'Stop'
+# 2026-12-11 승인: node 가 쓰는 UTF-8 출력을 PowerShell 5.1 이 CP949 로 읽어 pull.log 한글이 깨지던 것 수정
+[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
 $month = Get-Date -Format 'yyyy-MM-dd'
 $dest = Join-Path $Root $month
@@ -25,8 +27,16 @@ Write-Log "받기 시작: $Remote → $part"
 & scp -q -p -r -o BatchMode=yes -o ConnectTimeout=20 $Remote $part
 if ($LASTEXITCODE -ne 0) { Write-Log "scp 실패(코드 $LASTEXITCODE)"; exit 1 }
 
-& node (Join-Path $here 'verify_backup.mjs') $part 2>&1 | ForEach-Object { Write-Log $_ }
-if ($LASTEXITCODE -ne 0) { Write-Log "확인 실패 — $part 를 그대로 두었습니다"; exit 1 }
+# node 의 오류 출력(stderr)도 로그에 남긴다. 'Stop' 이면 PowerShell 5.1 이 stderr 첫 줄에서 스크립트를 끊어
+# 로그에 아무것도 안 남으므로 이 구간만 'Continue'. 성공 여부는 종료 코드로만 판단한다(실패면 여전히 실패로 끝).
+$ErrorActionPreference = 'Continue'
+& node (Join-Path $here 'verify_backup.mjs') $part 2>&1 | ForEach-Object {
+  $t = if ($_ -is [System.Management.Automation.ErrorRecord]) { "(오류 출력) " + $_.Exception.Message } else { [string]$_ }
+  if ($t.Trim() -and $t -ne '(오류 출력) ') { Write-Log $t }
+}
+$verifyExit = $LASTEXITCODE
+$ErrorActionPreference = 'Stop'
+if ($verifyExit -ne 0) { Write-Log "확인 실패(종료 코드 $verifyExit) — $part 를 그대로 두었습니다"; exit 1 }
 Rename-Item -Path $part -NewName $month
 Write-Log "완료: $dest"
 
