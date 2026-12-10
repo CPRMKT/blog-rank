@@ -16,10 +16,16 @@
 //  - 재시작: 오늘 재시작 수가 '정기 1회(05:50) + 오늘 배포 횟수'를 넘거나,
 //    명령 없이 죽었다 살아난 재시작이 있으면 알림.
 //
+// 멈춤 기준(2026-12-11 승인, src/runGuard.js) — 소유자 없는 키워드 묶음을 붙이는 동안 세션 없이도 알림.
+//  12:30 점검 = 오늘 아침 회차, 22:40 점검 = 오늘 저녁 회차 + 아침 회차(13:00 넘은 종료를 여기서 확인).
+//  기준을 하나라도 넘으면 텔레그램 1통(kind=guard-am / guard-pm, 하루 3통·종류별 1통 한도 그대로).
+//  끄기: .env 에 PLACE_GUARD=0 (코드 되돌리기 없이 즉시).
+//
 // 시험(드라이런): NOTIFY_DRY=1 이면 보내지 않고 보낼 내용만 출력한다(알림 상태 파일도 안 건드림).
 //   가짜 입력은 WATCHDOG_LOG_DIR / WATCHDOG_PM2_LOG / WATCHDOG_REFLOG / WATCHDOG_NOW(ISO 시각)로 넣는다.
 import fs from 'fs';
 import { notify } from '../src/notify.mjs';
+import { evaluateRun, guardSummary } from '../src/runGuard.js';
 
 const LOG_DIR = process.env.WATCHDOG_LOG_DIR || '/var/log/blog-rank-scraper';
 const PM2_LOG = process.env.WATCHDOG_PM2_LOG || `${process.env.PM2_HOME || '/root/.pm2'}/pm2.log`;
@@ -141,4 +147,23 @@ if (restartProblems.length) {
     '  할 일: 반복되면 서버 메모리·크롬 상태 점검을 요청하세요. 수집 기록은 그대로입니다.',
     '', `${today} ${hm(nowMin)} 기준`].join('\n'));
 }
-if (!runProblems.length && !restartProblems.length) console.log(`${stamp} 정상 — 알림 없음`);
+// ── ③ 멈춤 기준 ──
+const guardProblems = [];
+if (process.env.PLACE_GUARD !== '0') {
+  const pl = tail(`${LOG_DIR}/place-collect.log`, 1500000);
+  const ol = tail(`${LOG_DIR}/out.log`, 4000000);
+  const slots = slot === 'am' ? ['am'] : ['am', 'pm'];
+  for (const s of slots) {
+    const g = evaluateRun(pl, ol, today, s, nowMin);
+    console.log(`${stamp} ${guardSummary(g, s)}`);
+    // 22:40 의 아침 회차 재확인은 12:30 에 볼 수 없던 '13:00 넘은 종료'만 알린다(나머지는 12:30 에 이미 판단)
+    const b = slot === 'pm' && s === 'am' ? g.breaches.filter((x) => x.startsWith('아침 회차')) : g.breaches;
+    for (const x of b) guardProblems.push(`• ${s === 'am' ? '아침' : '저녁'} 회차: ${x}`);
+  }
+}
+if (guardProblems.length) {
+  await notify(`guard-${slot}`, ['⚠️ 키워드 묶음 멈춤 기준 초과', ...guardProblems,
+    '  할 일: 다음 소유자 없는 키워드 묶음은 적용하지 마세요(이미 적용된 묶음은 그대로 수집). 원인 확인을 요청하세요.',
+    '', `${today} ${hm(nowMin)} 기준`].join('\n'));
+}
+if (!runProblems.length && !restartProblems.length && !guardProblems.length) console.log(`${stamp} 정상 — 알림 없음`);

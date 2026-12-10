@@ -56,7 +56,8 @@ function recordList(date, o) {
 async function saveList(keyword, owner_id, date, rows, label, meta) {
   const r = await dbSaveWithRetry('save_place_rankings', { keyword, owner_id, checked_date: date, rows, keep_longer: true, ...(meta ? { list_meta: meta } : {}) }, label);
   // reason='top_mismatch': 같은 날 기존 긴 목록과 상위 k곳이 60% 미만 겹쳐 긴 목록을 유지하지 않고 이번 목록을 저장함(2026-12-05)
-  return { kept: (r && r.kept) || 'new', existing: (r && r.existing) || 0, mismatch: r && r.reason === 'top_mismatch' ? { o: r.top_overlap, k: r.top_k } : null };
+  return { kept: (r && r.kept) || 'new', existing: (r && r.existing) || 0, mismatch: r && r.reason === 'top_mismatch' ? { o: r.top_overlap, k: r.top_k } : null,
+    complete: !!(r && r.complete) };   // complete: 완전한 목록이라 겹침 비교·긴 목록 유지 없이 저장(2026-12-11)
 }
 
 // 키워드별 마지막 수집일. 파일이 없으면 기존 로그에서 복원한다(첫 실행에도 정렬이 되도록).
@@ -348,6 +349,8 @@ async function main() {
           summary.saved++;
         }
         const keptEx = sv.filter((x) => x.kept === 'existing');
+        // 완전한 목록 판정으로 비교 없이 저장된 경우 — 오경보 점검용으로 한 줄 남긴다(2026-12-11)
+        { const c = sv.filter((y) => y.complete); if (c.length) log(`  ✓ "${keyword}" 완전한 목록 ${items.length}곳(네이버 전체 ${lastMeta && lastMeta.total}, op ${lastMeta && lastMeta.op}) → 같은 날 기존 ${Math.max(...c.map((x) => x.existing))}곳 대신 이번 목록 저장 × 계정 ${c.length}개`); }
         for (const x of sv.filter((y) => y.mismatch)) log(`  ⚠ "${keyword}" 같은 날 기존 ${x.existing}곳 목록과 상위 ${x.mismatch.k}곳 중 ${x.mismatch.o}곳만 겹침(오염 의심) → 긴 목록 유지 안 함, 이번 ${items.length}곳 저장`);
         recordList(today, { kw: keyword, run: slot, via: 'main', got: items.length, total: lastMeta && lastMeta.total, cut: lastMeta && lastMeta.cut, pages: lastMeta && lastMeta.pages, keptNew: sv.length - keptEx.length, keptExisting: keptEx.length, existing: Math.max(0, ...sv.map((x) => x.existing)), mismatch: sv.filter((x) => x.mismatch).length });
         if (keptEx.length === 0) {

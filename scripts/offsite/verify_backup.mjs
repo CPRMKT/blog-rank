@@ -26,7 +26,9 @@ for (const d of dates) {
   const metaPath = path.join(dir, `place_rankings_${d}.meta.json`);
   let meta = null; try { meta = JSON.parse(fs.readFileSync(metaPath, 'utf8')); } catch {}
   if (!meta) { result.bad.push({ date: d, why: 'meta 없음' }); continue; }
-  const buf = zlib.zstdDecompressSync(fs.readFileSync(path.join(dir, `place_rankings_${d}.jsonl.zst`)));
+  let buf;   // 깨진 파일은 예외로 죽지 않고 '문제'로 기록(2026-12-11)
+  try { buf = zlib.zstdDecompressSync(fs.readFileSync(path.join(dir, `place_rankings_${d}.jsonl.zst`))); }
+  catch (e) { result.bad.push({ date: d, why: `압축 해제 실패(${e.message})` }); continue; }
   const sha = crypto.createHash('sha256').update(buf).digest('hex');
   const ls = buf.toString('utf8').split('\n').filter(Boolean);
   if (sha !== meta.sha256 || ls.length !== meta.rows) { result.bad.push({ date: d, why: `sha ${sha === meta.sha256 ? '일치' : '불일치'}, 줄 ${ls.length}/${meta.rows}` }); continue; }
@@ -35,8 +37,11 @@ for (const d of dates) {
 
 // 깊은 확인 날짜: 지정 없으면 최근·30일 전 근처·가장 오래된 날
 let pick = arg('dates', '') ? arg('dates').split(',') : [];
-if (!pick.length && dates.length) {
-  const ok = dates.filter((d) => lines[d]);
+const okDates = dates.filter((d) => lines[d]);
+// 2026-12-11 승인: 확인 통과한 파일이 하나도 없으면 깊은 확인을 건너뛴다(전부 깨졌을 때 날짜 계산에서 죽던 것)
+if (!okDates.length) console.log('확인 통과한 파일이 없어 깊은 확인을 건너뜁니다');
+if (!pick.length && okDates.length) {
+  const ok = okDates;
   const newest = ok[ok.length - 1], oldest = ok[0];
   const target = new Date(Date.parse(newest) - 30 * 86400000).toISOString().slice(0, 10);
   const month = ok.reduce((a, d) => (Math.abs(Date.parse(d) - Date.parse(target)) < Math.abs(Date.parse(a) - Date.parse(target)) ? d : a), ok[0]);
@@ -53,4 +58,5 @@ fs.writeFileSync(out, JSON.stringify(result, null, 1));
 console.log(`파일 ${result.files}개 중 확인 통과 ${result.ok}개, 문제 ${result.bad.length}개, 총 ${result.rows.toLocaleString()}행`);
 for (const b of result.bad) console.log(`  ✗ ${b.date} ${b.why}`);
 for (const x of result.deep) console.log(`  깊은 확인 ${x.date}: ${x.rows_file ?? '-'}행(meta ${x.rows_meta ?? '-'}, 백업 당시 DB ${x.db_rows_at_backup ?? '-'}), 무작위 ${x.sample ? x.sample.length : 0}행 → ${path.basename(out)}`);
-process.exit(result.bad.length ? 1 : 0);
+// 받은 백업 파일이 0개이거나 통과가 0개면 성공으로 치지 않는다
+process.exit(result.bad.length || !result.ok ? 1 : 0);
