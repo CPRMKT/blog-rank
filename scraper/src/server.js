@@ -4,6 +4,7 @@ import fs from 'fs';
 import { scrapeBlogTab, scrapeBlogRank, initBrowser, closeBrowser } from './scraper.js';
 import { scrapePlaceSearchDetailed } from './placeSearch.js';
 import { buildKeys, matchKey } from './authKeys.js';
+import { createPlaceJobs } from './placeJobs.js';
 
 const PORT = parseInt(process.env.PORT || '8080', 10);
 const API_KEY = process.env.SCRAPER_API_KEY;
@@ -100,6 +101,29 @@ app.get('/blog-rank', async (req, res) => {
 
 // 플레이스 키워드 검색 순위(1~300위)
 let placeQueue = Promise.resolve(); // /place-search 전용 직렬화 체인(동시 딥스캔 금지)
+// 2026-12-16 즉시 조회: 회차 수집(/place-search HTTP)과 즉시 조회 일꾼(placeJobs)이 이 한 줄을 같이 쓴다.
+// 즉시 조회가 끼는 앞뒤로는 최소 간격(회차 수집의 키워드 사이 11초와 같다)을 지켜, 둘이 섞여도 네이버로 나가는 빈도가 회차 수집 단독과 같게 한다.
+// 회차 수집끼리는 지금처럼 수집기가 스스로 쉬므로 여기서 더 늦추지 않는다.
+const JOB_GAP_MS = parseInt(process.env.PLACE_JOB_GAP_MS || '11000', 10);
+let lastScanEnd = 0, lastScanSrc = '';
+function runPlaceScan(keyword, count, src = 'http') {
+  const job = async () => {
+    if (src === 'job' || lastScanSrc === 'job') {
+      const wait = lastScanEnd + JOB_GAP_MS - Date.now();
+      if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+    }
+    try {
+      return await Promise.race([
+        scrapePlaceSearchDetailed(keyword, count),
+        new Promise((_, rej) => setTimeout(() => rej(new Error('scan hard-timeout 90s')), 90000)),
+      ]);
+    } finally { lastScanEnd = Date.now(); lastScanSrc = src; }
+  };
+  const p = placeQueue.then(job, job);
+  placeQueue = p.then(() => {}, () => {});
+  return p;
+}
+const placeJobs = createPlaceJobs({ scan: runPlaceScan });
 app.get('/place-search', async (req, res) => {
   const keyword = (req.query.keyword || '').toString().trim();
   const count = parseInt(req.query.count || '50', 10);
@@ -114,13 +138,7 @@ app.get('/place-search', async (req, res) => {
     // 직렬화 뮤텍스: 딥스캔(300)은 무겁다. 동시 요청이 오면 한 번에 하나씩 처리해
     // 브라우저 경합으로 전부 느려져 다 같이 타임아웃 나는 연쇄(키워드 연속등록 사건)를 차단.
     // 하드 타임아웃(90초): 병리적 무한대기에도 체인이 막히지 않게.
-    const job = () => Promise.race([
-      scrapePlaceSearchDetailed(keyword, count),
-      new Promise((_, rej) => setTimeout(() => rej(new Error('scan hard-timeout 90s')), 90000)),
-    ]);
-    const p = placeQueue.then(job, job);
-    placeQueue = p.then(() => {}, () => {});
-    const { items, meta } = await p;
+    const { items, meta } = await runPlaceScan(keyword, count, 'http');
     console.log(`[place-search] "${keyword}" count=${count} → ${items.length}곳 (${Date.now() - t0}ms, 대기포함) 요청 ${meta.pages.map((x) => `${x.src}@${x.start}:${x.status}/${x.got}`).join(' ')} 전체 ${meta.total ?? '?'}`);
     res.json({
       items,
@@ -138,6 +156,11 @@ app.get('/place-search', async (req, res) => {
     });
   }
 });
+
+// 즉시 조회 대기열 깨우기(/api/db 가 작업을 넣은 직후 부른다) · 상태 · 429 흉내(시험용, 최대 5건)
+app.post('/place-jobs/kick', (req, res) => { placeJobs.kick(); res.json({ ok: true }); });
+app.get('/place-jobs/state', (req, res) => { res.json({ ok: true, ...placeJobs.state(), gapMs: JOB_GAP_MS }); });
+app.post('/place-jobs/simulate', (req, res) => { res.json({ ok: true, simulate429: placeJobs.simulate(req.query.n) }); });
 
 // ── 블로그 진단용 공개정보 수집 (RSS + 글 본문 통계). 검색 경로와 무관한 별도 호스트라
 //    기존 place-search/blog-rank 뮤텍스·페이스에는 영향 없음. 글 본문은 순차로만 가져온다.
@@ -271,4 +294,5 @@ process.on('SIGINT', () => shutdown('SIGINT'));
 await initBrowser();
 app.listen(PORT, '0.0.0.0', () => {
   console.log(`Listening on :${PORT}`);
+  placeJobs.start();
 });

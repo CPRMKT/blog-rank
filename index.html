@@ -1227,12 +1227,13 @@ td.bt-pre{background:var(--surface-2,#f7f8fa);opacity:.55}
           <button class="btn sm" id="ptRefreshBtn" onclick="ptCollectNow()">지금 수집</button>
         </div>
 
+        <div id="ptInstantBar" class="pt-discnote" style="display:none"></div>
         <div id="ptDiscNote" class="pt-discnote" style="display:none"></div>
         <div id="ptCutNote" class="pt-discnote" style="display:none"></div>
         <div id="ptCards"><div class="pt-empty">키워드를 등록하면 순위 추적이 시작됩니다.</div></div>
 
         <div class="notice" style="font-size:12px;color:var(--muted);line-height:1.7;padding:14px 16px;background:var(--surface-3);border:1px solid var(--line);border-radius:var(--r-card);margin-top:var(--sp-2)">
-          플레이스 순위는 매일 새벽·저녁에 자동 수집됩니다. 카드의 <b>새로고침(⟳)</b> 또는 <b>지금 수집</b>으로 오늘 순위를 즉시 반영합니다.<br>
+          플레이스 순위는 매일 새벽·저녁에 자동 수집됩니다. 키워드를 등록하면 그 자리에서 바로 조회해 오늘 순위를 보여 줍니다. 카드의 <b>새로고침(⟳)</b>·<b>지금 수집</b>은 키워드당 하루 3회까지 다시 조회합니다(서버가 한 줄로 차례대로 조회 — 페이지를 닫아도 계속됩니다).<br>
           기본 <b>최근 12일</b>(6일 × 2줄)을 보여주며, <b>더보기(▼)</b>로 최근 30일까지 펼칠 수 있습니다. 저장수는 네이버 표기 기준(100·1,000 단위 반올림)입니다.<br>
           날짜 칸 표시: <b>숫자</b> 순위 · <b>-</b> 수집은 됐지만 300위 안에 없음(미노출) · <b>보류</b> 네이버가 빈 응답을 보내 저장을 보류함 · <b>오늘 미수집</b> 오늘 차례가 오기 전에 배치가 끝남 · <b style="color:#b91c1c">오류 제외</b> 수집했지만 수집 오류로 판정돼 버린 값 · <b>확인 중</b> 수집 오류인지 확인 중인 값 · <b>N위 밖(확인 불가)</b> 그날 네이버가 N위까지만 보내 줘서 그 아래(N+1~300위)는 확인하지 못함 · <b>수집 안 됨</b> 그날 수집 기록 자체가 없음(순위가 없었다는 뜻이 아닙니다).
         </div>
@@ -3902,9 +3903,13 @@ async function addKeyword(){
   // 등록 즉시 순위 조회(순차 큐 — 연속 등록해도 동시 발사 없음) + 월 검색량 로드
   btEnqueueCheck(curStoreId,kw);
   loadKeywordVolumes(curStoreId,[kw]);
-  // 플레이스 쪽 즉시 수집은 그 탭이 같은 매장을 보고 있을 때만(아니면 탭 진입 시 '이어하기'가 처리)
-  if(lr.result&&lr.result.place==='added'&&typeof ptEnqueueCollect==='function'&&String(ptStoreId)===String(curStoreId)){
-    ptKeywords.push(kw); ptUpdateCount(); ptRenderChips(); ptEnqueueCollect(kw,curStoreId);
+  // 플레이스 쪽 즉시 조회는 서버가 등록과 함께 대기열에 넣는다(2026-12-16). 플레이스 탭이 같은 매장이면 화면만 맞춘다.
+  if(lr.result&&lr.result.place==='added'&&typeof ptEnqueueCollect==='function'){
+    if(lr.result.place_job!=='queued') ptEnqueueCollect(kw,curStoreId,'register');
+    if(String(ptStoreId)===String(curStoreId)){
+      ptKeywords.push(kw); ptUpdateCount(); ptRenderChips();
+      ptCollecting.add(ptKey(curStoreId,kw)); ptJobsWatch(curStoreId,true);
+    }
   }
 }
 
@@ -4687,7 +4692,6 @@ let ptStoreId=null; let ptKeywords=[]; let ptRows=[]; let ptExpanded={};  // key
 let ptKwCreated={};  // keyword -> 등록일(KST 'YYYY-MM-DD') — 등록 전 날짜 칸 음영 처리용
 let ptCollecting=new Set();  // "storeId|키워드" — 수집 대기/진행 중(오늘 칸 "조회 중…"). 매장 단위 구분(동일 키워드 다매장 오표시 방지)
 // ── 즉시수집 순차 큐: 연속 등록 시 동시 발사 금지(6개 병렬→전부 타임아웃 사건) ──
-const ptQueue=[]; let ptQBusy=false;
 const ptFailedKw=new Set();  // "storeId|키워드" — 수집 최종 실패(오늘 칸 "재시도 대기")
 let ptHeldKw=new Set();     // 키워드 — 오늘 배치가 0곳 응답을 받아 저장 보류(오늘 칸 "보류")
 let ptNotRunKw=new Set();   // 키워드 — 오늘 배치가 시도조차 못 함(중단). '-'(미노출)와 구분해 "오늘 미수집"
@@ -4695,7 +4699,6 @@ const PT_CUT_NOTE="10/06 이후 일부 키워드는 네이버가 상위 50위(�
 let ptCut={};               // 키워드 -> {날짜: N} 그날 목록이 N위(50의 배수, 300 미만)에서 끊김 → '-' 대신 "N위 밖(확인 불가)"
 let ptCollected={};         // 키워드 -> Set(수집 기록이 있는 날짜). 우리 매장 행이 없는 날이
                             // '정상 미노출'인지 '수집 기록 없음'인지 가르는 유일한 근거다.
-const ptRetryCnt={};         // key -> 자동 재시도 횟수(최대 3회, 이후엔 새벽 크론이 채움)
 const ptKey=(sid,kw)=>sid+'|'+kw;
 function ptStore(){ return (stores||[]).find(s=>String(s.id)===String(ptStoreId)); }
 
@@ -4965,9 +4968,10 @@ async function ptLoad(){
   if(ptKeywords.length){
     dbCall('get_place_collect_status',{keywords:ptKeywords}).then(r=>{
       if(!r||!r.ok||!r.result) return;
-      ptKeywords.filter(k=>!r.result[k]&&!ptCollecting.has(ptKey(ptStoreId,k))).forEach(k=>ptEnqueueCollect(k,ptStoreId));
+      ptKeywords.filter(k=>!r.result[k]&&!ptCollecting.has(ptKey(ptStoreId,k))).forEach(k=>ptEnqueueCollect(k,ptStoreId,'resume'));
     }).catch(()=>{});
   }
+  ptJobsWatch(ptStoreId,true);   // 진행 중인 즉시 조회가 있으면 이어서 보여 준다
 }
 
 // 키워드별 '그날 수집이 있었는지' 로드. 실패하면 비워 둔다(= 전부 "수집 기록 없음"으로 보수적 표시).
@@ -5049,8 +5053,10 @@ async function ptAddKeyword(){
   if(!lr.ok){ ptErr('등록 실패: '+lr.error); btn.disabled=false; btn.textContent='등록'; return; }
   inp.value='';
   ptKeywords.push(kw); ptUpdateCount(); ptRenderChips();
-  // 카드를 즉시 띄우고 순차 수집 큐에 등록(연속 등록해도 동시 발사 없이 하나씩 처리)
-  ptEnqueueCollect(kw);
+  // 등록과 동시에 서버가 즉시 조회 대기열에 넣었다(2026-12-16). 카드는 바로 "조회 중…" → 결과로 바뀐다.
+  // 서버가 못 넣었으면(드문 오류) 여기서 한 번 더 요청한다.
+  if(lr.result&&lr.result.place_job==='queued'){ ptCollecting.add(ptKey(ptStoreId,kw)); ptRenderCards(); ptJobsWatch(ptStoreId,true); }
+  else ptEnqueueCollect(kw,ptStoreId,'register');
   // 블로그 쪽에도 생겼으면 블로그 순위도 바로 확인(큐가 분리돼 있어 서로 막지 않는다)
   if(lr.result&&lr.result.blog==='added'&&typeof btEnqueueCheck==='function') btEnqueueCheck(ptStoreId,kw);
   btn.disabled=false; btn.textContent='등록';   // 버튼은 바로 풀어 다음 키워드 입력 가능
@@ -5064,111 +5070,131 @@ async function ptRemoveKeyword(kw){
   await ptLoad();
 }
 
-// 키워드 1개: 라이브 검색 → 오늘 스냅샷 저장(전 상위50, 저장수 포함)
-async function ptCollectKeyword(kw){
-  const scan=async()=>{
-    // count=300 필수: 50이면 ①50위 밖 매장이 미노출로 보이고 ②크론의 300곳 스냅샷을 50곳으로 덮어쓴다("사직역 맛집" 53위 미노출 사건)
-    const res=await fetch(`/api/place-search?keyword=${encodeURIComponent(kw)}&count=300`);
-    const data=await res.json();
-    if(!data.ok) throw new Error(data.error||'검색 실패');
-    return data.items||[];
-  };
-  const once=async()=>{
-    let items=await scan();
-    // 0곳 = 조용한 스크랩 실패 가능성 → 저장하지 않고 실패 처리(기존 스냅샷 보존).
-    // 진짜 0곳 키워드는 크론이 이력 대조로 판별해 처리한다(9/6 0곳 파괴 사건 방지).
-    if(items.length===0) throw new Error('0곳 응답 — 저장 보류');
-    // 축소 변형 응답(정상인데 결과가 확 적게 오는 경우) 감지: 1회 재수집해 큰 쪽 채택
-    if(items.length<100){
-      try{ const again=await scan(); if(again.length>items.length*1.5) items=again; }catch(e){}
-    }
-    // 실패 시 여기 도달 안 함 → 스캔이 정상 완료된 경우에만 저장(실패를 '-'로 만들지 않음)
-    // checked_date를 로컬(KST) 오늘로 명시 — db 기본값(UTC)과 카드 날짜(ptDates, 로컬) 불일치 방지
-    await dbCall('save_place_rankings',{keyword:kw,checked_date:ptDates(1)[0],rows:items});
-  };
-  // 네이버가 목록 페이지를 아예 열어 주지 않는 업종 = 재시도해도 안 된다.
-  // 스크래퍼가 LIST_PAGE_UNAVAILABLE 로 표시해 준다(2026-11-16).
-  const unsup=(e)=>String(e&&e.message||'').indexOf('LIST_PAGE_UNAVAILABLE')>=0;
-  try{ await once(); return true; }
-  catch(e1){
-    if(unsup(e1)){ ptUnsupReason[kw]=String(e1.message); return 'unsupported'; }
-    // 스크래퍼 일시 오류(재기동 직후 등) 흡수: 3초 후 1회 재시도
-    await new Promise(r=>setTimeout(r,3000));
-    try{ await once(); return true; }
-    catch(e){
-      if(unsup(e)){ ptUnsupReason[kw]=String(e.message); return 'unsupported'; }
-      console.warn('ptCollectKeyword',kw,e.message); return false;
-    }
-  }
-}
-// 업종 미지원으로 판정된 키워드와 그 사유(화면 안내에 쓴다)
-const ptUnsupReason={};
-
-// ── 순차 수집 큐: 등록/새로고침/지금수집 전부 이 큐를 통해 한 번에 하나씩 처리 ──
-let ptQCurrent=null; // 지금 처리 중인 key(중복 큐잉 방지)
-let ptAvgMs=0;       // 최근 키워드당 소요(EMA) — 대기 예상시간 계산용(초기값 20초)
-// 오늘 칸 진행률 문구: 처리 중이면 "조회 중…", 대기 중이면 "대기 N번째 · 약 X분"(느려도 죽은 게 아님을 체감)
+// ── 즉시 조회(2026-12-16 대표 결정: 등록 즉시 조회) ──
+// 예전에는 이 화면이 직접 /api/place-search 로 조회하고 저장했는데, 2026-11-21 삭제 권한 회수(삭제 가드) 이후
+// 화면 저장이 조용히 실패해 새 키워드가 다음 회차까지 "수집 안 됨"으로 남았다.
+// 이제 조회·저장은 수집 서버가 한 줄 대기열(place_check_jobs)로 하고, 화면은 넣기(enqueue)와 진행 상태 읽기만 한다.
+// 회차 수집과 같은 줄·같은 간격으로 돌아 크론 시간대에도 막지 않는다. 페이지를 닫아도 서버에서 계속 진행된다.
+const ptJobs={};          // "storeId|키워드" -> 오늘 마지막 작업 상태
+let ptJobsTimer=null, ptJobsStore=null, ptJobsBatchStart=null, ptJobsInfo={avg_ms:25000,gap_ms:11000,limit:3,manual_used:{}};
+let ptJobsDoneFlash=null;
+const ptEnqBuf={};        // storeId -> {source -> Set(키워드)} (연속 호출을 한 번에 보낸다)
+function ptJobActive(j){ return j&&(j.status==='queued'||j.status==='running'); }
 function ptProgressLabel(key){
-  if(key===ptQCurrent) return '조회 중…';
-  const i=ptQueue.findIndex(q=>q.key===key);
-  if(i<0) return '조회 중…';
-  const est=(i+2)*(ptAvgMs||20000);
-  const t=est<60000?Math.round(est/1000)+'초':'약 '+Math.max(1,Math.round(est/60000))+'분';
-  return `대기 ${i+1}번째 · ${t}`;
+  const j=ptJobs[key];
+  if(!j||j.status==='running') return '조회 중…';
+  const per=(ptJobsInfo.avg_ms||25000)+(ptJobsInfo.gap_ms||11000);
+  const waitMs=j.next_try_at?new Date(j.next_try_at)-Date.now():0;
+  if(waitMs>2000) return `잠시 대기(네이버 제한) · 약 ${waitMs<60000?Math.round(waitMs/1000)+'초':Math.round(waitMs/60000)+'분'}`;
+  const est=(j.pos||1)*per;
+  return `대기 ${j.pos||1}번째 · ${est<60000?'약 '+Math.round(est/1000)+'초':'약 '+Math.max(1,Math.round(est/60000))+'분'}`;
 }
-function ptEnqueueCollect(kw,sid){
-  sid=(sid!=null)?sid:ptStoreId;
+function ptFailLabel(key){
+  const j=ptJobs[key];
+  if(j&&j.status==='held') return {t:'보류',tip:(j.note||'네이버 제한')+' — 다음 회차 수집이 채웁니다'};
+  if(j&&j.status==='failed') return {t:/업종 미지원/.test(j.note||'')?'업종 미지원':'조회 실패',tip:(j.note||'조회 실패')+' — 다음 회차 수집이 다시 시도합니다'};
+  return {t:'재시도 대기',tip:'수집 실패 — 다음 회차 수집이 다시 시도합니다'};
+}
+// source: register(등록 직후 — 보통 서버가 이미 넣음) · refresh(⟳) · bulk(지금 수집) · resume(재진입 이어하기)
+function ptEnqueueCollect(kw,sid,source){
+  sid=(sid!=null)?sid:ptStoreId; source=source||'refresh';
   const key=ptKey(sid,kw);
-  if(!ptQueue.some(q=>q.key===key)&&ptQCurrent!==key) ptQueue.push({key,sid,kw});
-  ptCollecting.add(key); ptFailedKw.delete(key);
-  ptRenderCards();
-  ptPumpQueue();
+  if(ptJobActive(ptJobs[key])) return;
+  if(source!=='resume'){ ptCollecting.add(key); ptFailedKw.delete(key); }
+  const b=(ptEnqBuf[sid]=ptEnqBuf[sid]||{}); (b[source]=b[source]||new Set()).add(kw);
+  clearTimeout(b._t); b._t=setTimeout(()=>ptFlushEnqueue(sid),250);
+  if(String(sid)===String(ptStoreId)) ptRenderCards();
 }
-async function ptPumpQueue(){
-  if(ptQBusy) return; ptQBusy=true;
-  const btn=document.getElementById('ptRefreshBtn');
-  while(ptQueue.length){
-    const {key,sid,kw}=ptQueue.shift();
-    ptQCurrent=key;
-    if(btn){ btn.disabled=true; btn.textContent=`수집 중 (남은 ${ptQueue.length+1})`; }
-    ptRenderCards();   // 현재 항목 "조회 중…", 나머지 대기 순번 갱신
-    const t0=Date.now();
-    const ok=await ptCollectKeyword(kw);
-    ptAvgMs=ptAvgMs?Math.round(ptAvgMs*0.7+(Date.now()-t0)*0.3):(Date.now()-t0);
-    ptCollecting.delete(key);
-    if(ok==='unsupported'){
-      // 재시도 대기에 넣지 않는다. 사유를 구분해서 알리고, 등록은 그대로 둔다
-      // (사용자가 "지금 수집"을 다시 누르면 또 시도한다).
-      delete ptRetryCnt[key]; ptFailedKw.delete(key);
-      const why=String(ptUnsupReason[kw]||'').replace('LIST_PAGE_UNAVAILABLE','').trim();
-      ptErr(`"${kw}" — 네이버가 이 키워드의 플레이스 목록 페이지를 열어 주지 않습니다(업종 미지원).`
-        + (why?` 사유: ${why}`:'')
-        + ` 키워드에 든 단어 때문이 아니라 실제 조회에서 목록이 열리지 않아 나온 안내입니다. 블로그 순위 추적은 그대로 됩니다.`);
+async function ptFlushEnqueue(sid){
+  const b=ptEnqBuf[sid]; if(!b) return; delete ptEnqBuf[sid];
+  const msgs=[];
+  for(const source of ['register','refresh','bulk','resume']){
+    if(!b[source]||!b[source].size) continue;
+    const kws=[...b[source]];
+    let r=null; try{ r=await dbCall('place_check_enqueue',{store_id:sid,keywords:kws,source}); }catch(e){ r={ok:false,error:String(e&&e.message||e)}; }
+    if(!r||!r.ok){ kws.forEach(k=>ptCollecting.delete(ptKey(sid,k))); msgs.push('즉시 조회 요청 실패: '+((r&&r.error)||'')); continue; }
+    for(const s of (r.skipped||[])){
+      if(s.reason==='already') continue;   // 이미 대기·조회 중 — 그대로 진행 표시
+      ptCollecting.delete(ptKey(sid,s.keyword));
+      if(s.reason==='limit') msgs.push(`"${s.keyword}" — 오늘 다시 조회 횟수(키워드당 하루 ${r.limit||3}회)를 다 썼습니다. 다음 회차 수집에서 갱신됩니다.`);
     }
-    else if(ok){ delete ptRetryCnt[key]; ptFailedKw.delete(key); }
-    else{
-      ptRetryCnt[key]=(ptRetryCnt[key]||0)+1;
-      ptFailedKw.add(key);   // '-' 대신 "재시도 대기"로 표시
-      if(ptRetryCnt[key]<=3){
-        // 2분 뒤 자동 재시도(페이지 열려 있는 동안). 3회 넘으면 새벽 크론이 채움.
-        setTimeout(()=>{ if(ptFailedKw.has(key)) ptEnqueueCollect(kw,sid); },120000);
-      }else{
-        ptErr(`"${kw}" 수집이 계속 실패합니다 — 새벽 자동 수집에서 다시 시도됩니다.`);
-      }
-    }
-    ptQCurrent=null;
-    await ptReloadRankings();   // 완료된 키워드 카드 자동 갱신(새로고침 불필요)
   }
-  if(btn){ btn.disabled=false; btn.textContent='지금 수집'; }
-  ptQBusy=false;
+  if(msgs.length&&String(sid)===String(ptStoreId)) ptErr(msgs.slice(0,3).join(' '));
+  ptJobsWatch(sid,true);
+}
+// 진행 상태 읽기: 진행 중인 작업이 있는 동안 3초마다. 끝난 키워드는 바로 순위를 다시 읽는다(새로고침 불필요).
+function ptJobsWatch(sid,now){
+  sid=(sid!=null)?sid:ptStoreId;
+  if(String(sid)!==String(ptStoreId)) return;   // 다른 매장은 그 매장을 열 때 읽는다(서버에서 계속 진행됨)
+  if(ptJobsStore!==String(sid)){ ptJobsBatchStart=null; }
+  ptJobsStore=String(sid);
+  clearTimeout(ptJobsTimer);
+  ptJobsTimer=setTimeout(ptJobsPoll, now?300:3000);
+}
+async function ptJobsPoll(){
+  const sid=ptJobsStore; if(sid==null||String(sid)!==String(ptStoreId)) return;
+  let r=null; try{ r=await dbCall('place_check_status',{store_id:sid}); }catch(e){}
+  if(String(sid)!==String(ptStoreId)) return;
+  if(!r||!r.ok){ ptJobsTimer=setTimeout(ptJobsPoll,6000); return; }
+  ptJobsInfo={avg_ms:r.avg_ms,gap_ms:r.gap_ms,limit:r.limit,manual_used:r.manual_used||{}};
+  const latest={}; for(const j of (r.jobs||[])) latest[j.keyword]=j;   // id 오름차순 → 마지막이 최신
+  let finishedNow=false;
+  for(const [kw,j] of Object.entries(latest)){
+    const key=ptKey(sid,kw); const prev=ptJobs[key]; ptJobs[key]=j;
+    if(ptJobActive(j)){ ptCollecting.add(key); ptFailedKw.delete(key); }
+    else{
+      if(ptCollecting.has(key)||(prev&&ptJobActive(prev))) finishedNow=true;
+      ptCollecting.delete(key);
+      if(j.status==='held'||j.status==='failed') ptFailedKw.add(key); else ptFailedKw.delete(key);
+    }
+  }
+  // 낙관 표시(요청 직후 서버 응답 전)인데 오늘 작업이 없으면 정리
+  for(const key of [...ptCollecting]){ const [s,...rest]=key.split('|'); if(s===String(sid)&&!latest[rest.join('|')]&&!ptEnqBuf[sid]) ptCollecting.delete(key); }
+  const jobs=r.jobs||[]; const active=jobs.filter(ptJobActive);
+  if(active.length){
+    const st0=active.reduce((m,j)=>j.requested_at<m?j.requested_at:m,active[0].requested_at);
+    if(!ptJobsBatchStart||st0<ptJobsBatchStart) ptJobsBatchStart=st0;
+  }
+  const batch=ptJobsBatchStart?Object.values(latest).filter(j=>j.requested_at>=ptJobsBatchStart):[];
+  ptRenderJobsBar(batch, active.length);
+  if(finishedNow) await ptReloadRankings(); else ptRenderCards();
+  if(active.length) ptJobsTimer=setTimeout(ptJobsPoll,3000);
+  else { ptJobsBatchStart=null; }
+}
+function ptRenderJobsBar(batch, activeN){
+  const el=document.getElementById('ptInstantBar'); const btn=document.getElementById('ptRefreshBtn');
+  if(!el) return;
+  clearTimeout(ptJobsDoneFlash);
+  if(activeN){
+    const done=batch.filter(j=>!ptJobActive(j)).length;
+    const per=(ptJobsInfo.avg_ms||25000)+(ptJobsInfo.gap_ms||11000);
+    const maxPos=Math.max(activeN,...batch.filter(ptJobActive).map(j=>j.pos||0));
+    const left=Math.max(1,Math.round(maxPos*per/60000));
+    const slow=batch.some(j=>j.status==='queued'&&j.next_try_at&&new Date(j.next_try_at)-Date.now()>2000);
+    el.innerHTML=`<span class="pt-loading">⏳</span> 즉시 조회 <b>${done}/${batch.length}</b> 진행 중 · 약 ${left}분 남음${slow?' · <span style="color:#b45309">네이버 제한 감지 — 자동으로 늦추는 중</span>':''}<span style="color:var(--muted)"> (페이지를 닫아도 서버에서 계속됩니다)</span>`;
+    el.style.display='';
+    if(btn){ btn.disabled=true; btn.textContent=`즉시 조회 중 (남은 ${activeN})`; }
+  }else{
+    if(btn){ btn.disabled=false; btn.textContent='지금 수집'; }
+    if(batch.length){
+      const held=batch.filter(j=>j.status==='held'||j.status==='failed').length;
+      el.innerHTML=`✓ 즉시 조회 완료 ${batch.length-held}/${batch.length}${held?` · 보류·실패 ${held}건(다음 회차 수집이 채움)`:''}`;
+      el.style.display='';
+      ptJobsDoneFlash=setTimeout(()=>{ el.style.display='none'; },10000);
+    }else el.style.display='none';
+  }
 }
 
-// 카드 개별 새로고침(⟳). 오늘 칸 "조회 중…" 표시 → 수집 → 순위만 갱신.
-async function ptRefreshOne(kw){ ptEnqueueCollect(kw); }
+// 카드 개별 새로고침(⟳) — 키워드당 하루 3회
+async function ptRefreshOne(kw){
+  const used=(ptJobsInfo.manual_used||{})[kw]||0, lim=ptJobsInfo.limit||3;
+  if(used>=lim){ ptErr(`"${kw}" — 오늘 다시 조회 횟수(키워드당 하루 ${lim}회)를 다 썼습니다. 다음 회차 수집에서 갱신됩니다.`); return; }
+  ptEnqueueCollect(kw,ptStoreId,'refresh');
+}
 
 async function ptCollectNow(){
   if(!ptKeywords.length){ ptErr('먼저 키워드를 등록하세요.'); return; }
-  ptKeywords.forEach(k=>ptEnqueueCollect(k));   // 전부 순차 큐로(동시 발사 금지)
+  ptKeywords.forEach(k=>ptEnqueueCollect(k,ptStoreId,'bulk'));   // 서버 한 줄 대기열로(동시 발사 없음)
 }
 
 function ptToggleExpand(kw){ ptExpanded[kw]=!ptExpanded[kw]; ptRenderCards(); }
@@ -5266,8 +5292,9 @@ function ptRenderCards(){
       const row=rowMap[d];
       let pre=false, disc=false;
       let inner;
-      if(ptCollecting.has(ptKey(ptStoreId,kw)) && d===allDates[0] && !row){ inner=`<div class="pt-day-body"><span class="pt-loading">${ptProgressLabel(ptKey(ptStoreId,kw))}</span></div>`; }
-      else if(ptFailedKw.has(ptKey(ptStoreId,kw)) && d===allDates[0] && !row){ inner=`<div class="pt-day-body"><span class="pt-retrywait" title="수집 실패 — 자동 재시도 예정">재시도 대기</span></div>`; }  // 실패는 '-'로 위장하지 않는다
+      if(ptCollecting.has(ptKey(ptStoreId,kw)) && d===allDates[0]){   // ⟳로 다시 조회할 때도 오늘 칸에 진행을 보여 준다
+         inner=`<div class="pt-day-body"><span class="pt-loading">${ptProgressLabel(ptKey(ptStoreId,kw))}</span></div>`; }
+      else if(ptFailedKw.has(ptKey(ptStoreId,kw)) && d===allDates[0] && !row){ const fl=ptFailLabel(ptKey(ptStoreId,kw)); inner=`<div class="pt-day-body"><span class="pt-retrywait" title="${escapeHtml(fl.tip)}">${fl.t}</span></div>`; }  // 실패는 '-'로 위장하지 않는다
       else if(!row && created && d<created){ pre=true; inner=`<div class="pt-day-body" title="등록 전"></div>`; }  // 등록 전: '-'(미노출)와 구분해 빈 음영 칸
       else if(!row && d===allDates[0] && ptHeldKw.has(kw)){ inner=`<div class="pt-day-body"><span class="pt-held" title="수집 보류 — 네이버 응답 없음, 다음 수집에서 재시도">보류</span></div>`; }  // 배치 0곳: 미노출과 절대 같은 모양이면 안 됨
       else if(!row && d===allDates[0] && ptNotRunKw.has(kw)){ inner=`<div class="pt-day-body"><span class="pt-notrun" title="오늘 수집 차례가 오기 전에 배치가 끝났습니다 — 다음 수집에서 먼저 처리됩니다">오늘 미수집</span></div>`; }

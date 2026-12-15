@@ -1,5 +1,6 @@
 // api/db.js
 import { isCompleteAllowlisted } from './_lib/listComplete.js';
+import * as placeJobs from './_lib/placeJobs.js';
 
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
@@ -53,6 +54,25 @@ export default async function handler(req, res) {
       if (!r.ok) throw new Error(json?.message || json?.error || `HTTP ${r.status}: ${text}`);
       return json;
     });
+
+  // 즉시 조회 대기열(place_check_jobs)은 service_role 전용 표다. 사용자 요청이면 매장 소유를 먼저 확인한 뒤에만 쓴다.
+  const svcFetch = (path, options = {}) =>
+    fetch(`${SUPABASE_URL}/rest/v1${path}`, {
+      ...options,
+      headers: { 'Content-Type': 'application/json', apikey: SERVICE_KEY, Authorization: `Bearer ${SERVICE_KEY}`, Prefer: 'return=representation', ...options.headers },
+    }).then(async (r) => {
+      const text = await r.text();
+      let json; try { json = JSON.parse(text); } catch { json = text; }
+      if (!r.ok) throw new Error(json?.message || json?.error || `HTTP ${r.status}: ${text}`);
+      return json;
+    });
+  // 매장 확인: 크론이면 그대로, 사용자면 RLS(본인 매장만 보임)로 확인한다.
+  const ownStore = async (sid) => {
+    const id = parseInt(sid, 10);
+    if (!id) return null;
+    const rows = await (isCron ? svcFetch : supaFetch)(`/stores?id=eq.${id}&select=id,owner_id,place_id`).catch(() => []);
+    return Array.isArray(rows) && rows[0] ? rows[0] : null;
+  };
 
   // Supabase는 한 요청에 1,000행까지만 돌려주고 **잘렸다는 표시를 하지 않는다**.
   // 31일치 300위 키워드는 9,000행이라, 그냥 받으면 최근 3~12일치만 받고도 다 받은 줄 안다
@@ -339,6 +359,7 @@ export default async function handler(req, res) {
         if (!insOwner) return res.status(200).json({ ok: false, error: 'no_owner: 매장 소유자를 찾지 못해 넣지 않았습니다' });
       }
       const withOwner = (o) => (insOwner ? { ...o, owner_id: insOwner } : o);
+      let placeOwner = null;   // 플레이스 키워드가 새로 들어가면 그 소유자로 즉시 조회를 건다(2026-12-16)
 
       const addBlog = async () => {
         if (hasBlog) return;
@@ -349,12 +370,13 @@ export default async function handler(req, res) {
       const addPlace = async () => {
         if (hasPlace || out.place === 'unsupported') return;
         if (placeKws.length >= PLACE_MAX) { out.place = `limit:${PLACE_MAX}`; return; }
-        await supaFetch('/store_place_keywords', {
+        const ins = await supaFetch('/store_place_keywords', {
           method: 'POST',
           body: JSON.stringify(withOwner({ store_id: storeId, keyword })),
           headers: { Prefer: 'resolution=merge-duplicates,return=representation' },
         });
         out.place = 'added';
+        placeOwner = (Array.isArray(ins) && ins[0] && ins[0].owner_id) || insOwner || null;
       };
 
       // 사용자가 등록한 쪽을 먼저 확정한다. 이쪽이 실패하면 등록 자체가 실패다.
@@ -382,7 +404,46 @@ export default async function handler(req, res) {
         }
       } catch (e) { /* 플래그 실패는 등록을 막지 않는다 */ }
 
+      // 2026-12-16 대표 결정: 등록 즉시 조회. 수집 서버 대기열에 넣는다(실패해도 등록은 그대로 — 다음 회차가 채운다).
+      if (out.place === 'added') {
+        try {
+          const q = await placeJobs.enqueue(svcFetch, { storeId, items: [{ keyword, owner_id: placeOwner }], source: 'register' });
+          out.place_job = q.queued.length ? 'queued' : ((q.skipped[0] && q.skipped[0].reason) || 'skipped');
+        } catch (e) { out.place_job = 'error'; }
+      }
+
       return res.status(200).json({ ok: true, result: out, link_error: linkError });
+    }
+
+    // ===== 플레이스 순위 즉시 조회 대기열(2026-12-16) =====
+    // 화면: ⟳(refresh)·지금 수집(bulk)·재진입 이어하기(resume). keywords 가 없으면 그 매장 키워드 전부.
+    if (action === 'place_check_enqueue') {
+      const st = await ownStore(data.store_id);
+      if (!st) return res.status(200).json({ ok: false, error: '매장을 찾을 수 없습니다.' });
+      const src = ['refresh', 'bulk', 'resume', 'register', 'test'].includes(data.source) ? data.source : 'refresh';
+      if (src === 'test' && !isCron) return res.status(403).json({ ok: false, error: '권한 없음' });
+      const kwRows = await svcFetch(`/store_place_keywords?store_id=eq.${st.id}&select=keyword,owner_id`);
+      const reg = new Map((Array.isArray(kwRows) ? kwRows : []).map((r) => [r.keyword, r.owner_id || st.owner_id]));
+      const want = Array.isArray(data.keywords) && data.keywords.length ? data.keywords.map((k) => String(k).trim()) : [...reg.keys()];
+      const items = [], skipped = [];
+      for (const k of want.slice(0, 60)) { if (reg.has(k)) items.push({ keyword: k, owner_id: reg.get(k) }); else skipped.push({ keyword: k, reason: 'not_registered' }); }
+      const q = await placeJobs.enqueue(svcFetch, { storeId: st.id, items, source: src });
+      return res.status(200).json({ ok: true, queued: q.queued, skipped: [...skipped, ...q.skipped], kicked: !!q.kicked, limit: placeJobs.MANUAL_DAILY_LIMIT });
+    }
+    if (action === 'place_check_status') {
+      const st = await ownStore(data.store_id);
+      if (!st) return res.status(200).json({ ok: false, error: '매장을 찾을 수 없습니다.' });
+      return res.status(200).json({ ok: true, ...(await placeJobs.status(svcFetch, st.id)) });
+    }
+    // 수집 서버 전용
+    if (action === 'place_jobs_claim') {
+      if (!isCron) return res.status(403).json({ ok: false, error: '권한 없음' });
+      return res.status(200).json({ ok: true, ...(await placeJobs.claim(svcFetch)) });
+    }
+    if (action === 'place_jobs_finish') {
+      if (!isCron) return res.status(403).json({ ok: false, error: '권한 없음' });
+      await placeJobs.finish(svcFetch, data);
+      return res.status(200).json({ ok: true });
     }
 
     if (action === 'add_store_place_keyword') {
