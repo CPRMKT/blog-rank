@@ -108,10 +108,14 @@ const JOB_GAP_MS = parseInt(process.env.PLACE_JOB_GAP_MS || '11000', 10);
 let lastScanEnd = 0, lastScanSrc = '';
 function runPlaceScan(keyword, count, src = 'http') {
   const job = async () => {
-    if (src === 'job' || lastScanSrc === 'job') {
+    const mixed = src === 'job' || lastScanSrc === 'job';
+    if (mixed) {
       const wait = lastScanEnd + JOB_GAP_MS - Date.now();
       if (wait > 0) await new Promise((r) => setTimeout(r, wait));
     }
+    const t0 = Date.now();
+    // 즉시 조회가 낀 조회만 한 줄 남긴다(간격 확인용): 앞 조회 끝 → 이번 시작 간격
+    if (mixed) console.log(`[place-scan] ${src} "${keyword}" 시작 — 앞 조회(${lastScanSrc || '-'}) 끝난 뒤 ${lastScanEnd ? ((t0 - lastScanEnd) / 1000).toFixed(1) + '초' : '-'}`);
     try {
       return await Promise.race([
         scrapePlaceSearchDetailed(keyword, count),
