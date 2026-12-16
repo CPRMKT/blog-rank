@@ -20,7 +20,8 @@ let cached = null; // { html, at, src }
 async function loadShell(req) {
   if (cached && Date.now() - cached.at < 60000) return cached;
   // 1) 함수 묶음에 index.html 이 함께 들어 있으면 그것을 쓴다.
-  for (const f of [path.join(process.cwd(), 'index.html'), new URL('../index.html', import.meta.url)]) {
+  // (import.meta 는 쓰지 않는다 — Vercel 이 이 파일을 CommonJS 로 바꿔 실행해 함수가 아예 뜨지 않는다. 2026-12-17)
+  for (const f of [path.join(process.cwd(), 'index.html')]) {
     try { const html = fs.readFileSync(f, 'utf8'); if (html.includes('id="page-placetrack"')) return (cached = { html, at: Date.now(), src: 'fs' }); } catch {}
   }
   // 2) 없으면 같은 배포의 정적 index.html 을 받아 온다(같은 사이트 안 요청 — 네이버로 가는 요청이 아니다).
