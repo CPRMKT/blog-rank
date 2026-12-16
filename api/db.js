@@ -918,15 +918,29 @@ export default async function handler(req, res) {
           for (const d of collected[k]) { const n = B.filter((b) => has[d].has(b) && !has[d].has(b + 1)).pop(); if (n) (cut[k] ||= {})[d] = n; }
         });
       }
+      // 오늘 0곳 보류·미수집 키워드(원래 화면의 "보류"·"오늘 미수집" 칸과 같게). 이 매장 키워드만 걸러서 준다.
+      let held = null;
+      try {
+        const base = (process.env.KOREAN_SCRAPER_URL || '').replace(/\/$/, '');
+        if (base && process.env.KOREAN_SCRAPER_KEY && placeKws.length) {
+          const fr = await fetch(`${base}/failures`, { headers: { Authorization: `Bearer ${process.env.KOREAN_SCRAPER_KEY}` }, signal: AbortSignal.timeout(3000) });
+          const fj = fr.ok ? await fr.json().catch(() => null) : null;
+          if (fj && fj.held && fj.held.date) {
+            const mine = new Set(placeKws);
+            held = { date: fj.held.date, keywords: (fj.held.keywords || []).filter((k) => mine.has(k)), notRun: (fj.held.notRun || []).filter((k) => mine.has(k)) };
+          }
+        }
+      } catch {}
       return res.status(200).json({
         ok: true,
-        store: { name: store.name, category: store.category || '', address: store.address || '' },
+        store: { name: store.name, category: store.category || '', address: store.address || '', place_id: String(store.place_id || '') },
+        held,
         placeKeywords: (Array.isArray(pkRows) ? pkRows : []).map((r) => ({ keyword: r.keyword, created_at: r.created_at })),
         placeRows,
         collected,
         cut,
         blogKeywords: (Array.isArray(bkRows) ? bkRows : []).map((r) => r.keyword),
-        blogRows: (Array.isArray(blogRank) ? blogRank : []).map((r) => ({ keyword: r.keyword, checked_date: r.checked_date, rank: r.rank, matches: r.matches })),
+        blogRows: (Array.isArray(blogRank) ? blogRank : []).map((r) => ({ keyword: r.keyword, checked_date: r.checked_date, rank: r.rank, matched_blog_url: r.matched_blog_url, matched_title: r.matched_title, matches: r.matches })),
       });
     }
 

@@ -368,20 +368,32 @@ td.bt-pre{background:var(--surface-2,#f7f8fa);opacity:.55}
   .pt-blogtable{border-collapse:collapse;font-size:11px;width:auto}
   .pt-blogtable th{padding:4px 8px;border-bottom:1px solid var(--line);color:var(--muted);font-weight:600;font-size:10px;background:var(--surface-2);white-space:nowrap;text-align:center;min-width:88px}
   .pt-blogtable td{padding:5px 8px;border-bottom:none;vertical-align:top;text-align:center;min-width:88px}
+  /* 좁은 화면 접기 — 임베드(html.embed)는 원래 넓은 화면 모양 그대로 두고 가로 스크롤(2026-12-17) */
   @media(max-width:820px){
-    .pt-row{flex-direction:column}
-    .pt-row .pt-kwcard{flex:0 0 auto;width:100%}
-    .pt-blogpanel{flex:0 0 auto;width:100%;max-width:none;position:static;overflow:visible}
-    .pt-blogpanel-inner{position:static;display:block}
-    .pt-blogscroll{overflow-x:auto;overflow-y:visible}
+    html:not(.embed) .pt-row{flex-direction:column}
+    html:not(.embed) .pt-row .pt-kwcard{flex:0 0 auto;width:100%}
+    html:not(.embed) .pt-blogpanel{flex:0 0 auto;width:100%;max-width:none;position:static;overflow:visible}
+    html:not(.embed) .pt-blogpanel-inner{position:static;display:block}
+    html:not(.embed) .pt-blogscroll{overflow-x:auto;overflow-y:visible}
   }
 @media(max-width:640px){
-  .pt-kwcard{padding:12px 12px;max-width:none}
-  .pt-day{padding:5px 1px}
-  .pt-day-date{font-size:9.5px}
-  .pt-rank{font-size:12px}
-  .pt-day-metrics .m{font-size:9px}
+  html:not(.embed) .pt-kwcard{padding:12px 12px;max-width:none}
+  html:not(.embed) .pt-day{padding:5px 1px}
+  html:not(.embed) .pt-day-date{font-size:9.5px}
+  html:not(.embed) .pt-rank{font-size:12px}
+  html:not(.embed) .pt-day-metrics .m{font-size:9px}
 }
+
+/* ============ 임베드 모드(api/embed.js, CPR OS 끼워 넣기) — 2026-12-17 ============
+   원래 "플레이스 순위 추적" 화면을 같은 코드로 그린다. 여기서는 보이지 않을 것만 정한다:
+   메뉴·로그인·다른 탭, 데이터를 바꾸는 버튼(다시 조회·삭제·키워드 등록·지금 수집·매장 선택). 색·글꼴·간격은 손대지 않는다. */
+html.embed body{min-width:1200px;min-height:0;display:block}
+html.embed .content{height:auto;overflow:visible}
+html.embed .sidebar,html.embed #authGate,html.embed #saveFailBar{display:none!important}
+html.embed .content>div[id^="page-"]{display:none!important}
+html.embed .content>#page-placetrack{display:block!important}
+html.embed #ptFailBanner,html.embed #emPanel,html.embed #ptStorePick,html.embed #ptHead .card-sub,html.embed #ptKwCard,
+html.embed #ptRefreshBtn,html.embed #ptInstantBar,html.embed .pt-kwactions,html.embed .edit-only{display:none!important}
 
 /* ============ 홈 (랜딩) ============ */
 #page-home{padding:var(--sp-3)}
@@ -1156,7 +1168,7 @@ td.bt-pre{background:var(--surface-2,#f7f8fa);opacity:.55}
         </div>
         <div id="emNote" style="font-size:12px;color:var(--muted);margin-top:8px"></div>
       </div>
-      <div style="display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:var(--sp-2)">
+      <div id="ptHead" style="display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:var(--sp-2)">
         <div>
           <div class="h-lg">📍 플레이스 순위 추적</div>
           <div class="card-sub" style="margin:5px 0 0">매장별로 키워드를 등록하고, 네이버 플레이스 검색 순위·저장·리뷰를 날짜별로 추적합니다.</div>
@@ -1205,7 +1217,7 @@ td.bt-pre{background:var(--surface-2,#f7f8fa);opacity:.55}
           </div>
         </div>
 
-        <div class="card">
+        <div class="card" id="ptKwCard">
           <div class="card-title">플레이스 순위 확인할 키워드 등록</div>
           <div class="card-sub">키워드별 네이버 플레이스 검색 순위를 매일 추적합니다 (최대 40개)</div>
           <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
@@ -1237,7 +1249,7 @@ td.bt-pre{background:var(--surface-2,#f7f8fa);opacity:.55}
         <div id="ptCards"><div class="pt-empty">키워드를 등록하면 순위 추적이 시작됩니다.</div></div>
 
         <div class="notice" style="font-size:12px;color:var(--muted);line-height:1.7;padding:14px 16px;background:var(--surface-3);border:1px solid var(--line);border-radius:var(--r-card);margin-top:var(--sp-2)">
-          플레이스 순위는 매일 새벽·저녁에 자동 수집됩니다. 키워드를 등록하면 그 자리에서 바로 조회해 오늘 순위를 보여 줍니다. 카드의 <b>새로고침(⟳)</b>·<b>지금 수집</b>은 키워드당 하루 3회까지 다시 조회합니다(서버가 한 줄로 차례대로 조회 — 페이지를 닫아도 계속됩니다).<br>
+          플레이스 순위는 매일 새벽·저녁에 자동 수집됩니다.<span class="edit-only"> 키워드를 등록하면 그 자리에서 바로 조회해 오늘 순위를 보여 줍니다. 카드의 <b>새로고침(⟳)</b>·<b>지금 수집</b>은 키워드당 하루 3회까지 다시 조회합니다(서버가 한 줄로 차례대로 조회 — 페이지를 닫아도 계속됩니다).</span><br>
           기본 <b>최근 12일</b>(6일 × 2줄)을 보여주며, <b>더보기(▼)</b>로 최근 30일까지 펼칠 수 있습니다. 저장수는 네이버 표기 기준(100·1,000 단위 반올림)입니다.<br>
           날짜 칸 표시: <b>숫자</b> 순위 · <b>-</b> 수집은 됐지만 300위 안에 없음(미노출) · <b>보류</b> 네이버가 빈 응답을 보내 저장을 보류함 · <b>오늘 미수집</b> 오늘 차례가 오기 전에 배치가 끝남 · <b style="color:#b91c1c">오류 제외</b> 수집했지만 수집 오류로 판정돼 버린 값 · <b>확인 중</b> 수집 오류인지 확인 중인 값 · <b>N위 밖(확인 불가)</b> 그날 네이버가 N위까지만 보내 줘서 그 아래(N+1~300위)는 확인하지 못함 · <b>수집 안 됨</b> 그날 수집 기록 자체가 없음(순위가 없었다는 뜻이 아닙니다).
         </div>
@@ -1697,6 +1709,8 @@ td.bt-pre{background:var(--surface-2,#f7f8fa);opacity:.55}
 <script>
 // ============ 인증(로그인 게이트) ============
 let SB=null;                 // Supabase 클라이언트
+// 임베드 모드(api/embed.js 가 끼워 넣는 표시). 있으면 로그인 없이 플레이스 순위 추적 화면만, 읽기 전용으로 그린다.
+const EMBED=window.__BLOGRANK_EMBED__||null;
 let IS_ADMIN=false;          // 관리자 여부(본인 profiles.is_admin)
 let TOSS_CLIENT_KEY='';      // 토스페이먼츠 클라이언트 키(config에서 로드)
 const AUTH_DOMAIN='users.blogrank.internal';
@@ -1845,7 +1859,7 @@ async function initAuth(){
     SB.auth.onAuthStateChange((_e,s)=>{ if(!s){ showAuthGate(); } });
   }catch(e){ document.getElementById('liMsg').textContent='초기화 오류: '+e.message; }
 }
-window.addEventListener('DOMContentLoaded',initAuth);
+window.addEventListener('DOMContentLoaded',()=>{ if(EMBED) embedBoot(); else initAuth(); });
 
 // ============ 주소(URL) ↔ 탭·매장 동기화 (딥링크) ============
 // ?tab=<탭>&store=<매장 id> 형태. 쿼리 파라미터라 vercel.json 라우팅은 건드리지 않는다.
@@ -1901,6 +1915,7 @@ function resolveUrlStore(list){
 // 뒤로/앞으로: 주소를 '정답'으로 보고 화면을 맞춘다. 복원 중 일어나는 갱신은 전부 replace라
 // 주소가 그대로면 urlWrite가 no-op이 되어 기록이 더 쌓이지 않는다.
 window.addEventListener('popstate',()=>{
+  if(EMBED) return;   // 임베드는 탭 이동이 없다
   const st=urlState();
   pendingUrlStore=st.store||null; pendingUrlApply=true;
   showPage(st.page||'home',{fromUrl:true});
@@ -5038,7 +5053,13 @@ function ptRenderStoreInfo(store){
   document.getElementById('ptSiCat').textContent=store.category||'';
   const link=document.getElementById('ptSiLink');
   link.href=`https://m.place.naver.com/place/${encodeURIComponent(store.place_id)}/home`;
+  link.style.display=store.place_id?'':'none';
   const rev=document.getElementById('ptSiReviews'); rev.textContent='조회 중...';
+  if(EMBED){   // 임베드: 실시간 조회 대신 가장 최근 수집분의 리뷰 수(네이버로 요청을 보내지 않는다)
+    const last=(ptRows||[]).filter(r=>r.visitor_reviews!=null||r.blog_reviews!=null).sort((a,b)=>a.checked_date<b.checked_date?1:-1)[0];
+    rev.textContent=last?`방문자리뷰 ${(Number(last.visitor_reviews)||0).toLocaleString()} · 블로그 ${(Number(last.blog_reviews)||0).toLocaleString()}`:'-';
+    return;
+  }
   const pid=String(store.place_id);
   fetch(`/api/place?placeId=${encodeURIComponent(store.place_id)}&action=detail`)
     .then(r=>r.json())
@@ -5282,14 +5303,19 @@ async function ptEnsureBlogData(storeId){
     const kwRes=await dbCall('list_store_keywords',{store_id:storeId});
     storeKeywords[storeId]=((kwRes&&kwRes.result)||[]).map(r=>r.keyword);
     const rankRes=await dbCall('get_store_rankings',{store_id:storeId,days:31});
-    storeRankings[storeId]={};
-    for(const r of ((rankRes&&rankRes.result)||[])){
-      if(!storeRankings[storeId][r.keyword])storeRankings[storeId][r.keyword]={};
-      const mmdd=toDateKey(new Date(r.checked_date));
-      const matches=Array.isArray(r.matches)&&r.matches.length?r.matches:(r.rank>0?[{rank:r.rank,url:r.matched_blog_url,title:r.matched_title}]:[]);
-      storeRankings[storeId][r.keyword][mmdd]={rank:r.rank,matched_blog_url:r.matched_blog_url,matched_title:r.matched_title,matches};
-    }
+    storeRankings[storeId]=ptBlogRowsToMap((rankRes&&rankRes.result)||[]);
   }catch(e){ if(!storeKeywords[storeId])storeKeywords[storeId]=[]; }
+}
+// store_rankings 행 → {키워드: {MM/DD: {rank, matched_blog_url, matched_title, matches}}} (원래 화면·임베드 공용)
+function ptBlogRowsToMap(rows){
+  const m={};
+  for(const r of (rows||[])){
+    if(!m[r.keyword])m[r.keyword]={};
+    const mmdd=toDateKey(new Date(r.checked_date));
+    const matches=Array.isArray(r.matches)&&r.matches.length?r.matches:(r.rank>0?[{rank:r.rank,url:r.matched_blog_url,title:r.matched_title}]:[]);
+    m[r.keyword][mmdd]={rank:r.rank,matched_blog_url:r.matched_blog_url,matched_title:r.matched_title,matches};
+  }
+  return m;
 }
 
 function ptRenderCards(){
@@ -5381,6 +5407,68 @@ function ptRenderCards(){
   }
   // 회원 안내 한 줄(2026-12-05 승인 문구 그대로): 보이는 칸에 "N위 밖(확인 불가)"가 하나라도 있을 때만
   if(cutNote && anyCut){ cutNote.textContent='ⓘ '+PT_CUT_NOTE; cutNote.style.display=''; }
+}
+
+// ============ 임베드 모드 시작(2026-12-17) ============
+// 원래 화면과 같은 함수(ptRenderStoreInfo·ptRenderCards·ptBlogPanelHTML·renderRankCell)로 그린다.
+// 데이터는 embed_data(토큰에 묶인 매장 1곳) 한 번만 받고, 다른 액션은 부르지 않는다(로그인 토큰 없음).
+async function embedBoot(){
+  embedHeight();
+  document.getElementById('ptBody').style.display='';
+  const cards=document.getElementById('ptCards');
+  cards.innerHTML='<div class="pt-empty">불러오는 중…</div>';
+  const token=new URLSearchParams(location.search).get('token')||'';
+  let j=null;
+  if(token){
+    try{
+      const r=await fetch('/api/db',{method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store',body:JSON.stringify({action:'embed_data',data:{token}})});
+      j=await r.json();
+    }catch(e){ j={ok:false,error:'잠시 후 다시 열어 주세요.'}; }
+  }
+  if(!j||!j.ok){
+    document.getElementById('ptHead').style.display='none';
+    document.getElementById('ptBody').innerHTML=`<div class="card"><div class="pt-empty">${escapeHtml((j&&j.error)||'표시할 수 없는 링크입니다.')}</div></div>`;
+    return;
+  }
+  const sid='embed';
+  stores=[{id:sid,name:j.store.name,place_id:j.store.place_id||'',category:j.store.category||'',address:j.store.address||''}];
+  ptStoreId=sid;
+  const kst=(d)=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Seoul'}).format(d);
+  ptKeywords=(j.placeKeywords||[]).map(k=>k.keyword);
+  ptKwCreated={}; for(const k of (j.placeKeywords||[])) if(k.created_at) ptKwCreated[k.keyword]=kst(new Date(k.created_at));
+  ptRows=j.placeRows||[];
+  ptCollected={}; for(const k of ptKeywords) ptCollected[k]=new Set((j.collected||{})[k]||[]);
+  ptCut=j.cut||{};
+  storeKeywords[sid]=j.blogKeywords||[];
+  storeRankings[sid]=ptBlogRowsToMap(j.blogRows||[]);
+  const today=kst(new Date());
+  ptHeldKw=new Set(j.held&&j.held.date===today?(j.held.keywords||[]):[]);
+  ptNotRunKw=new Set(j.held&&j.held.date===today?(j.held.notRun||[]):[]);
+  ptRenderStoreInfo(stores[0]);
+  ptRenderCards();
+  loadPtVolumes(ptKeywords);   // 월 검색량(원래 화면과 같은 경로)
+}
+// 높이 알림: 부모 창이 허용 목록에 있을 때만, 이름 두 개(blog-rank:height / blogrank-embed-height) 모두.
+// 0은 보내지 않는다(2026-11-16 부모가 0을 받아 틀이 접힌 일). 부모가 보내는 메시지는 듣지 않는다.
+function embedHeight(){
+  const A=(EMBED&&EMBED.allowed)||[];
+  let origin=null;
+  try{ const ao=location.ancestorOrigins; if(ao&&ao.length) origin=A.indexOf(ao[0])>=0?ao[0]:null; }catch(e){}
+  if(!origin){ try{ if(document.referrer){ const o=new URL(document.referrer).origin; origin=A.indexOf(o)>=0?o:null; } }catch(e){} }
+  if(!origin||window.parent===window) return;
+  let last=0;
+  const tell=(force)=>{
+    // 내용 높이 + 가로 스크롤 막대 높이(좁은 틀에서 가로 스크롤이 생길 때 세로 스크롤까지 생기지 않게)
+    const h=Math.ceil(document.body.getBoundingClientRect().height+Math.max(0,window.innerHeight-document.documentElement.clientHeight));
+    if(!h||(!force&&h===last)) return;
+    last=h;
+    try{ parent.postMessage({type:'blog-rank:height',height:h},origin); parent.postMessage({type:'blogrank-embed-height',height:h},origin); }catch(e){}
+  };
+  if(window.ResizeObserver){ const ro=new ResizeObserver(()=>tell(false)); ro.observe(document.body); }
+  window.addEventListener('load',()=>tell(true));
+  window.addEventListener('resize',()=>tell(false));
+  document.addEventListener('scroll',()=>tell(false),{capture:true,passive:true});
+  setTimeout(()=>tell(true),0);
 }
 </script>
 </body>
