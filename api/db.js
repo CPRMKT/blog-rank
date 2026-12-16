@@ -1,6 +1,7 @@
 // api/db.js
 import { isCompleteAllowlisted } from './_lib/listComplete.js';
 import * as placeJobs from './_lib/placeJobs.js';
+import * as saveFail from './_lib/saveFail.js';
 
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
@@ -239,6 +240,13 @@ export default async function handler(req, res) {
     // sql/2026-09-18_atomic_save.sql. 2026-09-18 속도·롤백·회귀 검증 후 기존 delete+insert 경로를 이걸로 교체.
     // (_v2 이름은 호환용 별칭)
     if (action === 'save_place_rankings' || action === 'save_place_rankings_v2') {
+      // 2026-11-21 삭제 가드 이후 사용자 권한으로는 이 저장(그날 행 삭제 → 삽입)이 불가능하다(place_rankings DELETE 회수, 가드 유지).
+      // 화면은 2026-12-16부터 즉시 조회 대기열(place_check_enqueue)을 쓴다. 옛 화면이 부르면 권한 오류 대신 이유를 분명히 돌려준다.
+      if (!isCron) {
+        const pf = { key: 'user-save-place', cause: '플레이스 순위는 수집 서버 대기열로만 저장됩니다(화면을 새로고침해 주세요)' };
+        await saveFail.report(pf, action);
+        return res.status(200).json({ ok: false, permanent: true, cause: `저장 실패 — ${pf.cause}`, error: pf.cause });
+      }
       const checkedDate = data.checked_date || new Date().toISOString().slice(0, 10);
       const rows = (data.rows || []).map((r) => ({
         rank: r.rank,
@@ -383,7 +391,9 @@ export default async function handler(req, res) {
       try {
         if (origin === 'blog') await addBlog(); else await addPlace();
       } catch (e) {
-        return res.status(200).json({ ok: false, error: String(e.message || e).slice(0, 120) });
+        const pf = saveFail.classify(e.message);
+        if (pf) await saveFail.report(pf, action);
+        return res.status(200).json({ ok: false, error: String(e.message || e).slice(0, 120), ...(pf ? { permanent: true, cause: `저장 실패 — ${pf.cause}` } : {}) });
       }
       // 반대쪽은 실패해도 등록을 되돌리지 않고 "연동 실패"로만 알린다.
       let linkError = null;
@@ -1011,6 +1021,13 @@ export default async function handler(req, res) {
 
     return res.status(400).json({ ok: false, error: 'Unknown action' });
   } catch (e) {
+    // 다시 시도해도 풀리지 않는 실패(권한·접근 규칙·제약 조건)는 숨기지 않는다(2026-12-16):
+    // 화면에 빨간 "저장 실패 — 원인"을 띄우도록 permanent 로 표시하고, 수집 서버를 통해 텔레그램으로 알린다(같은 원인 하루 1회).
+    const pf = saveFail.classify(e.message);
+    if (pf) {
+      await saveFail.report(pf, action);
+      return res.status(500).json({ ok: false, error: e.message, permanent: true, cause: `저장 실패 — ${pf.cause}` });
+    }
     return res.status(500).json({ ok: false, error: e.message });
   }
 }

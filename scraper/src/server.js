@@ -4,7 +4,8 @@ import fs from 'fs';
 import { scrapeBlogTab, scrapeBlogRank, initBrowser, closeBrowser } from './scraper.js';
 import { scrapePlaceSearchDetailed } from './placeSearch.js';
 import { buildKeys, matchKey } from './authKeys.js';
-import { createPlaceJobs } from './placeJobs.js';
+import { createPlaceJobs, envFromFile } from './placeJobs.js';
+import { notify } from './notify.mjs';
 
 const PORT = parseInt(process.env.PORT || '8080', 10);
 const API_KEY = process.env.SCRAPER_API_KEY;
@@ -127,7 +128,17 @@ function runPlaceScan(keyword, count, src = 'http') {
   placeQueue = p.then(() => {}, () => {});
   return p;
 }
-const placeJobs = createPlaceJobs({ scan: runPlaceScan });
+// 저장 실패 알림(2026-12-16): 다시 해도 안 되는 실패는 텔레그램으로. 같은 원인(kind)은 하루 1통, 하루 전체 상한 3통(notify.mjs 규칙 그대로).
+for (const k of ['TELEGRAM_BOT_TOKEN', 'TELEGRAM_CHAT_ID']) { const v = envFromFile(k); if (v) process.env[k] = v; }
+async function alertSaveFail(pf, action, where) {
+  if (!pf || !pf.key) return { sent: false };
+  const kind = 'savefail:' + String(pf.key).replace(/[^\w.:-]/g, '').slice(0, 60);
+  const text = `🔴 blog-rank 저장 실패 — ${String(pf.cause || '').slice(0, 120)}\n어디서: ${String(where || '').slice(0, 30)} / ${String(action || '').slice(0, 60)}\n다시 시도해도 풀리지 않는 오류라 화면에 빨간 '저장 실패'로 표시하고 있습니다. (같은 원인은 오늘 다시 알리지 않습니다)`;
+  const r = await notify(kind, text).catch((e) => ({ sent: false, reason: e.message }));
+  console.log(`[save-fail] ${kind} ${where}/${action} → 알림 ${r.sent ? '발송' : '생략(' + (r.reason || '') + ')'}`);
+  return r;
+}
+const placeJobs = createPlaceJobs({ scan: runPlaceScan, onSaveFail: (pf, action, where) => { alertSaveFail(pf, action, where); } });
 app.get('/place-search', async (req, res) => {
   const keyword = (req.query.keyword || '').toString().trim();
   const count = parseInt(req.query.count || '50', 10);
@@ -159,6 +170,13 @@ app.get('/place-search', async (req, res) => {
       elapsedMs: Date.now() - t0,
     });
   }
+});
+
+// 저장 실패 알림 받기(/api/db 가 권한·제약 조건 실패를 만났을 때 부른다)
+app.post('/alerts/save-failure', express.json({ limit: '4kb' }), async (req, res) => {
+  const b = req.body || {};
+  const r = await alertSaveFail({ key: b.key, cause: b.cause }, b.action, b.where || 'api/db');
+  res.json({ ok: true, sent: !!r.sent, reason: r.reason || null });
 });
 
 // 즉시 조회 대기열 깨우기(/api/db 가 작업을 넣은 직후 부른다) · 상태 · 429 흉내(시험용, 최대 5건)

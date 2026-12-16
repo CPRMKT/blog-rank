@@ -10,6 +10,7 @@
 //  · 2쪽(101~)이 429 면 다음 조회까지 5초씩(최대 30초) 더 쉰다. 정상이면 2초씩 줄인다.
 //  · 받은 곳이 100 미만이면 한 번 더 조회해 1.5배 넘게 많으면 큰 쪽을 쓴다(회차 수집 자체점검③과 같음).
 import fs from 'fs';
+import { classify as classifySaveFail } from './saveFail.js';
 
 const BASE = (process.env.COLLECTOR_BASE_URL || 'https://blog-rank-phi.vercel.app').replace(/\/$/, '');
 const POLL_MS = 5 * 60 * 1000;          // 깨우는 신호를 놓쳐도 5분마다 한 번 확인
@@ -20,16 +21,17 @@ const EXTRA_STEP_MS = 5000, EXTRA_MAX_MS = 30000;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const kstDate = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul' }).format(new Date());
 
-// 수집 서버 프로세스(pm2)에는 CRON_SECRET 이 없다. 같은 폴더 .env 에서 그 한 줄만 읽는다(값은 어디에도 찍지 않는다).
-function cronSecret() {
-  if (process.env.CRON_SECRET) return process.env.CRON_SECRET;
+// 수집 서버 프로세스(pm2)에는 CRON_SECRET·텔레그램 값이 없다. 같은 폴더 .env 에서 그 줄만 읽는다(값은 어디에도 찍지 않는다).
+export function envFromFile(name) {
+  if (process.env[name]) return process.env[name];
   try {
     const txt = fs.readFileSync(new URL('../.env', import.meta.url), 'utf8');
-    const line = txt.split('\n').find((l) => /^\s*CRON_SECRET\s*=/.test(l));
+    const line = txt.split('\n').find((l) => new RegExp(`^\\s*${name}\\s*=`).test(l));
     if (line) return line.slice(line.indexOf('=') + 1).trim().replace(/^['"]|['"]$/g, '');
   } catch {}
   return '';
 }
+const cronSecret = () => envFromFile('CRON_SECRET');
 
 // 순수 판단 함수(시험용으로 따로 꺼냄)
 export function judge(items, meta) {
@@ -43,7 +45,7 @@ export function judge(items, meta) {
 export const backoffMs = (bad) => Math.min(BACKOFF_BASE_MS * 2 ** Math.max(0, bad - 1), BACKOFF_MAX_MS);
 export const nextExtra = (extra, page2_429) => (page2_429 ? Math.min(extra + EXTRA_STEP_MS, EXTRA_MAX_MS) : Math.max(0, extra - 2000));
 
-export function createPlaceJobs({ scan, log = console.log, db: dbOverride } = {}) {
+export function createPlaceJobs({ scan, log = console.log, db: dbOverride, onSaveFail = null } = {}) {
   const secret = cronSecret();
   const db = dbOverride || (async (action, data = {}) => {
     const r = await fetch(`${BASE}/api/db`, {
@@ -70,7 +72,7 @@ export function createPlaceJobs({ scan, log = console.log, db: dbOverride } = {}
     let err;
     for (const w of [0, 5000, 15000]) {
       if (w) await sleep(w);
-      try { return await db('save_place_rankings', data); } catch (e) { err = e; }
+      try { return await db('save_place_rankings', data); } catch (e) { err = e; if (classifySaveFail(e.message)) break; }   // 권한·제약 오류는 다시 해도 안 됨
     }
     throw err;
   };
@@ -138,9 +140,19 @@ export function createPlaceJobs({ scan, log = console.log, db: dbOverride } = {}
         list_meta: { total: meta.total, run: 'manual', pages: meta.pages, op: meta.op, listOk: meta.listOk },
       });
     } catch (e) {
-      if (job.attempts < MAX_ATTEMPTS) { st.retried++; await finish({ id: job.id, status: 'queued', next_try_at: new Date(Date.now() + 60000).toISOString(), note: '저장 실패 — 1분 뒤 다시' }); }
-      else { st.failed++; await finish({ id: job.id, status: 'failed', note: `저장 실패: ${String(e.message).slice(0, 100)}` }); }
-      log(`[place-jobs] ${tag} 저장 실패: ${String(e.message).slice(0, 100)}`);
+      // 권한·접근 규칙·제약 조건처럼 다시 해도 안 되는 실패는 재시도하지 않고 바로 "저장 실패 — 원인"으로 남긴다(화면 빨간 표시).
+      // 텔레그램은 /api/db 가 같은 원인으로 이미 보냈다(하루 1회 묶음) — 여기서도 한 번 더 시도해 두면 같은 종류라 중복 발송되지 않는다.
+      const pf = classifySaveFail(e.message);
+      if (pf) {
+        st.failed++;
+        await finish({ id: job.id, status: 'failed', note: `저장 실패 — ${pf.cause}` });
+        if (onSaveFail) onSaveFail(pf, 'save_place_rankings', 'place-jobs');
+        log(`[place-jobs] ${tag} 저장 실패(다시 해도 안 됨) — ${pf.cause}`);
+        return;
+      }
+      if (job.attempts < MAX_ATTEMPTS) { st.retried++; await finish({ id: job.id, status: 'queued', next_try_at: new Date(Date.now() + 60000).toISOString(), note: '저장 오류 — 1분 뒤 다시' }); }
+      else { st.failed++; await finish({ id: job.id, status: 'failed', note: `저장 오류 ${MAX_ATTEMPTS}회: ${String(e.message).slice(0, 100)}` }); }
+      log(`[place-jobs] ${tag} 저장 오류: ${String(e.message).slice(0, 100)}`);
       return;
     }
     const mine = job.place_id ? items.find((x) => String(x.placeId || x.place_id) === String(job.place_id)) : null;

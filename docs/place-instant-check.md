@@ -39,3 +39,27 @@
 ## 되돌림
 1. 코드: 이 기능 커밋 `git revert` → 푸시(Vercel) → 서버 `git pull && pm2 restart blog-rank-scraper`.
 2. 표: `sql/2026-12-16_place_check_jobs_rollback.sql`(순위 데이터와 무관).
+
+## 11/21 권한 회수 영향 전수 점검 (2026-12-16)
+회수된 것: ① public 전체 TRUNCATE(anon·authenticated) ② anon 의 8개 표 쓰기 ③ authenticated 의 place_rankings DELETE.
+화면(사용자 권한) 저장 경로를 하나씩 대조했다.
+
+| 저장 경로 | 방식 | 권한 | 결과 |
+|---|---|---|---|
+| save_place_rankings (화면) | RPC save_place_rankings_atomic(호출자 권한) 그날 행 삭제→삽입 | place_rankings DELETE 회수 | **막혀 있었음** → 즉시 조회 대기열로 교체(512d2c0). 사용자 권한 호출은 이제 이유를 밝히고 거절 |
+| save_store_ranking (블로그 즉시 조회) | RPC save_store_ranking_atomic(호출자 권한) 삭제→삽입 | store_rankings DELETE 있음 | 정상. 단 저장 결과를 확인하지 않고 화면에 순위를 그리던 것 → 결과 확인하도록 수정 |
+| create_order | RPC(정의자 권한) | — | 영향 없음 |
+| 매장·키워드 추가/삭제, store_blog_posts·store_place_fetches 갱신 | PostgREST 삽입/수정/삭제 | authenticated 권한 그대로 | 영향 없음 |
+| save_blogs·save_posts·save_rank | service_role | — | 영향 없음 |
+| place_keyword_days·place_check_jobs·embed_tokens | service_role 전용(크론·서버) | — | 영향 없음 |
+| anon 쓰기 | 쓰는 경로 없음(임베드는 service_role 읽기) | — | 영향 없음 |
+| TRUNCATE | PostgREST에 경로 없음 | — | 영향 없음 |
+
+Supabase 로그(12/09~12/16 확인 가능 범위)의 권한 오류는 12/14 19:15 place_rankings 40건(캡틴루이 수원광교 등록 직후) 하나뿐이었다.
+
+## 저장 실패 숨김 금지 (2026-12-16)
+- 권한·접근 규칙(RLS)·제약 조건 위반처럼 다시 해도 안 되는 실패 = api/_lib/saveFail.js classify (서버 복사본 scraper/src/saveFail.js).
+- /api/db 가 그런 실패를 만나면 `permanent:true, cause:"저장 실패 — 원인"`으로 돌려주고, 수집 서버 `/alerts/save-failure`로 텔레그램 알림
+  (kind=savefail:원인 → 같은 원인 하루 1통, 하루 전체 3통 상한은 notify.mjs 규칙 그대로).
+- 화면: 맨 위 빨간 줄 + 카드 오늘 칸 빨간 "저장 실패"와 원인. 즉시 조회 작업은 재시도 없이 failed.
+- 429·시간 초과 같은 일시 오류는 지금처럼 재시도 대기.

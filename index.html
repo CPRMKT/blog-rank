@@ -299,6 +299,9 @@ tr:hover td{background:var(--surface-3)}
 .link-note .lk-retry{color:var(--brand);font-weight:700;cursor:pointer;text-decoration:underline;margin-left:6px}
 /* 즉시수집 실패(자동 재시도 예정): 미노출 '-'와 구분 */
 .pt-retrywait{font-size:10px;font-weight:700;color:#b45309;white-space:nowrap}
+.pt-savefail{font-size:10px;font-weight:700;color:#fff;background:#dc2626;border-radius:4px;padding:1px 5px;white-space:nowrap;cursor:help}
+#saveFailBar{position:fixed;top:0;left:0;right:0;z-index:9999;background:#dc2626;color:#fff;font-size:13px;font-weight:600;padding:8px 40px 8px 14px;line-height:1.5;display:none}
+#saveFailBar button{position:absolute;right:8px;top:6px;background:transparent;border:0;color:#fff;font-size:16px;cursor:pointer}
 /* 배치 0곳 보류: 네이버가 빈 응답을 준 날. 미노출 '-'와 구분해 글자로 표시 */
 .pt-held{font-size:10px;font-weight:700;color:var(--muted);white-space:nowrap}
 /* 실행 시간/차단으로 오늘 시도조차 못 한 키워드. 보류(0곳 응답)와 구분 */
@@ -457,6 +460,7 @@ td.bt-pre{background:var(--surface-2,#f7f8fa);opacity:.55}
 <body>
 
 <!-- ============ 로그인 게이트 (로그인 전 전체 차단) ============ -->
+<div id="saveFailBar" role="alert"><span id="saveFailText"></span><button onclick="document.getElementById('saveFailBar').style.display='none'" title="닫기">✕</button></div>
 <div id="authGate">
   <div class="auth-card">
     <div class="auth-brand">
@@ -1710,8 +1714,19 @@ async function dbCall(action,data){
     if(t) headers['Authorization']='Bearer '+t;
     const res=await fetch('/api/db',{method:'POST',headers,body:JSON.stringify({action,data})});
     if(res.status===401){ showAuthGate(); return {ok:false,error:'로그인이 필요합니다'}; }
-    return res.json();
+    const j=await res.json();
+    if(j&&j.permanent) showSaveFail(j.cause||'저장 실패',action);   // 다시 해도 안 되는 실패는 숨기지 않는다(2026-12-16)
+    return j;
   }catch(e){return{ok:false};}
+}
+// 빨간 "저장 실패 — 원인" 표시줄. 같은 원인은 한 줄로 묶는다. (대표에게는 서버가 텔레그램으로 같은 원인 하루 1회 알림)
+const saveFailSeen=new Map();
+function showSaveFail(cause,action){
+  saveFailSeen.set(cause,(saveFailSeen.get(cause)||0)+1);
+  const el=document.getElementById('saveFailBar'), tx=document.getElementById('saveFailText');
+  if(!el||!tx) return;
+  tx.textContent=[...saveFailSeen.entries()].map(([c,n])=>c+(n>1?` (${n}건)`:'')).join(' · ')+' — 다시 시도해도 해결되지 않는 오류라 대표님께 알림이 갔습니다.';
+  el.style.display='block';
 }
 
 function showAuthGate(){ const g=document.getElementById('authGate'); if(g) g.classList.remove('hidden'); const m=document.getElementById('menuLogout'); if(m) m.style.display='none'; }
@@ -3992,6 +4007,7 @@ function renderRankTable(){
         if(i===0&&!kwRanks[d]){
           const key=btKey(curStoreId,kw);
           if(btChecking.has(key)) return '<td style="text-align:center"><span class="pt-loading">'+btProgressLabel(key)+'</span></td>';
+          if(btSaveFail[key]) return '<td style="text-align:center"><span class="pt-savefail" title="'+escapeHtml(btSaveFail[key])+'">저장 실패</span><div style="font-size:9.5px;color:#dc2626;margin-top:2px">'+escapeHtml(String(btSaveFail[key]).replace(/^저장 실패 — /,''))+'</div></td>';
           if(btFailedKw.has(key)) return '<td style="text-align:center"><span class="pt-retrywait" title="조회 실패 — 자동 재시도 예정">재시도 대기</span></td>';
         }
         // 등록일 이전 날짜: 데이터가 "없는" 게 아니라 "존재할 수 없는" 칸 — 음영(플레이스 탭과 동일 규칙)
@@ -4274,9 +4290,10 @@ function btProgressLabel(key){
 const btChecking=new Set();   // storeId|kw — 조회 대기/진행 중(오늘 칸 "조회 중…")
 const btFailedKw=new Set();   // storeId|kw — 최종 실패(오늘 칸 "재시도 대기", '-' 아님)
 const btRetryCnt={};
+const btSaveFail={};          // storeId|kw -> "저장 실패 — 원인"(재시도하지 않음, 빨간 표시)
 const btKey=(sid,kw)=>sid+'|'+kw;
 function btEnqueueCheck(sid,kw){
-  const key=btKey(sid,kw);
+  const key=btKey(sid,kw); delete btSaveFail[key];
   if(!btQueue.some(q=>q.key===key)&&btQCurrent!==key) btQueue.push({key,sid,kw});
   btChecking.add(key); btFailedKw.delete(key);
   if(curStoreId===sid) renderRankTable();
@@ -4293,7 +4310,8 @@ async function btPumpQueue(){
     try{ ok=await checkKeywordRank(sid,kw); }catch(e){ console.warn('btPump',kw,e.message); }
     btAvgMs=btAvgMs?Math.round(btAvgMs*0.7+(Date.now()-t0)*0.3):(Date.now()-t0);
     btChecking.delete(key); btQCurrent=null;
-    if(ok){ delete btRetryCnt[key]; btFailedKw.delete(key); }
+    if(ok==='savefail'){ delete btRetryCnt[key]; btFailedKw.delete(key); }   // 재시도해도 안 됨 — 빨간 표시만
+    else if(ok){ delete btRetryCnt[key]; btFailedKw.delete(key); delete btSaveFail[key]; }
     else{
       btRetryCnt[key]=(btRetryCnt[key]||0)+1;
       btFailedKw.add(key);
@@ -4341,7 +4359,7 @@ async function checkKeywordRank(storeId,keyword){
   // DB에 매칭된 블로그 전부 저장(best는 하위호환용 스칼라, matches에 전체 배열)
   const best=matches.length>0?matches[0]:{rank:0,url:null,title:null};
   const todayISO=toISODate(new Date());
-  await dbCall('save_store_ranking',{
+  const sv=await dbCall('save_store_ranking',{
     store_id:storeId,
     keyword,
     checked_date:todayISO,
@@ -4351,6 +4369,11 @@ async function checkKeywordRank(storeId,keyword){
     search_volume:searchData.total||null,
     matches:matches,
   });
+  // 저장이 안 됐으면 화면에 순위를 그리지 않는다(저장된 척 금지). 다시 해도 안 되는 실패는 빨간 "저장 실패"로.
+  if(!sv||!sv.ok){
+    if(sv&&sv.permanent){ btSaveFail[btKey(storeId,keyword)]=sv.cause||'저장 실패'; return 'savefail'; }
+    return false;
+  }
 
   // 메모리 갱신 + 리렌더
   if(!storeRankings[storeId])storeRankings[storeId]={};
@@ -5092,6 +5115,7 @@ function ptProgressLabel(key){
 function ptFailLabel(key){
   const j=ptJobs[key];
   if(j&&j.status==='held') return {t:'보류',tip:(j.note||'네이버 제한')+' — 다음 회차 수집이 채웁니다'};
+  if(j&&j.status==='failed'&&/^저장 실패/.test(j.note||'')) return {t:'저장 실패',tip:j.note,red:true,cause:String(j.note).replace(/^저장 실패 — /,'')};
   if(j&&j.status==='failed') return {t:/업종 미지원/.test(j.note||'')?'업종 미지원':'조회 실패',tip:(j.note||'조회 실패')+' — 다음 회차 수집이 다시 시도합니다'};
   return {t:'재시도 대기',tip:'수집 실패 — 다음 회차 수집이 다시 시도합니다'};
 }
@@ -5146,6 +5170,7 @@ async function ptJobsPoll(){
       if(ptCollecting.has(key)||(prev&&ptJobActive(prev))) finishedNow=true;
       ptCollecting.delete(key);
       if(j.status==='held'||j.status==='failed') ptFailedKw.add(key); else ptFailedKw.delete(key);
+      if(j.status==='failed'&&/^저장 실패/.test(j.note||'')&&(!prev||prev.status!=='failed')) showSaveFail(j.note,'place_check');
     }
   }
   // 낙관 표시(요청 직후 서버 응답 전)인데 오늘 작업이 없으면 정리
@@ -5294,7 +5319,7 @@ function ptRenderCards(){
       let inner;
       if(ptCollecting.has(ptKey(ptStoreId,kw)) && d===allDates[0]){   // ⟳로 다시 조회할 때도 오늘 칸에 진행을 보여 준다
          inner=`<div class="pt-day-body"><span class="pt-loading">${ptProgressLabel(ptKey(ptStoreId,kw))}</span></div>`; }
-      else if(ptFailedKw.has(ptKey(ptStoreId,kw)) && d===allDates[0] && !row){ const fl=ptFailLabel(ptKey(ptStoreId,kw)); inner=`<div class="pt-day-body"><span class="pt-retrywait" title="${escapeHtml(fl.tip)}">${fl.t}</span></div>`; }  // 실패는 '-'로 위장하지 않는다
+      else if(ptFailedKw.has(ptKey(ptStoreId,kw)) && d===allDates[0] && !row){ const fl=ptFailLabel(ptKey(ptStoreId,kw)); inner=fl.red?`<div class="pt-day-body"><span class="pt-savefail" title="${escapeHtml(fl.tip)}">저장 실패</span><span style="font-size:9.5px;color:#dc2626">${escapeHtml(fl.cause)}</span></div>`:`<div class="pt-day-body"><span class="pt-retrywait" title="${escapeHtml(fl.tip)}">${fl.t}</span></div>`; }  // 실패는 '-'로 위장하지 않는다
       else if(!row && created && d<created){ pre=true; inner=`<div class="pt-day-body" title="등록 전"></div>`; }  // 등록 전: '-'(미노출)와 구분해 빈 음영 칸
       else if(!row && d===allDates[0] && ptHeldKw.has(kw)){ inner=`<div class="pt-day-body"><span class="pt-held" title="수집 보류 — 네이버 응답 없음, 다음 수집에서 재시도">보류</span></div>`; }  // 배치 0곳: 미노출과 절대 같은 모양이면 안 됨
       else if(!row && d===allDates[0] && ptNotRunKw.has(kw)){ inner=`<div class="pt-day-body"><span class="pt-notrun" title="오늘 수집 차례가 오기 전에 배치가 끝났습니다 — 다음 수집에서 먼저 처리됩니다">오늘 미수집</span></div>`; }
