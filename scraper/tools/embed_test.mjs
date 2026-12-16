@@ -40,7 +40,10 @@ console.log(`■ 임베드 점검 — ${BASE}\n`);
   const html = await r.text();
   ok(!/addEventListener\(\s*['"]message['"]/.test(html), '부모 메시지를 듣는 코드 없음');
   ok(!/postMessage\([^)]*,\s*['"]\*['"]/.test(html), 'postMessage 와일드카드(*) 없음');
-  ok(!/place-search|m\.place\.naver|search\.naver/.test(html), '네이버로 가는 호출 없음');
+  // 2026-12-17부터 임베드는 원래 화면(index.html)을 그대로 쓴다. 임베드 모드에서 실제로 나가는 요청은
+  // 헤드리스로 확인한다(embed_data·search-volume 뿐). 여기서는 임베드 표시가 끼워졌는지만 본다.
+  ok(/__BLOGRANK_EMBED__/.test(html) && /function embedBoot/.test(html), '임베드 모드 표시·시작 코드 있음');
+  ok(!/js\.tosspayments\.com/.test(html), '결제 스크립트 없음');
   console.log(`     허용 도메인: ${(csp.match(/frame-ancestors(.*)/) || [,''])[1].trim()}`);
 }
 
