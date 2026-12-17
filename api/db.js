@@ -940,7 +940,12 @@ export default async function handler(req, res) {
         collected,
         cut,
         blogKeywords: (Array.isArray(bkRows) ? bkRows : []).map((r) => r.keyword),
-        blogRows: (Array.isArray(blogRank) ? blogRank : []).map((r) => ({ keyword: r.keyword, checked_date: r.checked_date, rank: r.rank, matched_blog_url: r.matched_blog_url, matched_title: r.matched_title, matches: r.matches })),
+        // 블로그 순위 행은 화면에 쓰는 값(순위·글 주소·제목)만 골라 담는다. 저장된 항목에 다른 값(점수 등)이
+        // 붙어 있어도 임베드 응답으로는 내려가지 않게 한다(2026-12-17 대표 결정: 블로그 노출점수 고객 비공개).
+        blogRows: (Array.isArray(blogRank) ? blogRank : []).map((r) => ({
+          keyword: r.keyword, checked_date: r.checked_date, rank: r.rank, matched_blog_url: r.matched_blog_url, matched_title: r.matched_title,
+          matches: Array.isArray(r.matches) ? r.matches.map((m) => ({ rank: m && m.rank, url: m && m.url, title: m && m.title })) : r.matches,
+        })),
       });
     }
 

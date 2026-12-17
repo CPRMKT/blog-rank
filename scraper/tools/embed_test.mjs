@@ -8,6 +8,10 @@ const BASE = (process.env.COLLECTOR_BASE_URL || 'https://blog-rank-phi.vercel.ap
 const arg = (k, d = null) => { const h = process.argv.find((a) => a.startsWith(`--${k}=`)); return h ? h.slice(k.length + 3) : d; };
 const STORE = parseInt(arg('store', '0'), 10);
 
+const TOKEN_FILE = arg('token-file');   // 서버 임시 파일(0600, 토큰 한 줄에 하나) — 토큰은 화면에 찍지 않는다
+const SCORE_WORDS = /노출\s*점수|블로그\s*지수|CPR\s*블로그|항목별\s*점수|자체\s*지수/;
+const SCORE_KEY = /score|grade|index|지수|점수|등급/i;
+
 let pass = 0, fail = 0;
 const ok = (c, msg, extra) => { if (c) { pass++; console.log(`  ✅ ${msg}`); } else { fail++; console.log(`  ❌ ${msg}${extra ? ' — ' + extra : ''}`); } };
 
@@ -44,6 +48,12 @@ console.log(`■ 임베드 점검 — ${BASE}\n`);
   // 헤드리스로 확인한다(embed_data·search-volume 뿐). 여기서는 임베드 표시가 끼워졌는지만 본다.
   ok(/__BLOGRANK_EMBED__/.test(html) && /function embedBoot/.test(html), '임베드 모드 표시·시작 코드 있음');
   ok(!/js\.tosspayments\.com/.test(html), '결제 스크립트 없음');
+  // 2026-12-17: 블로그 노출점수 고객 비공개 — 블로그 진단 페이지(지수·항목별 점수)는 임베드 응답에서 통째로 빠져야 한다.
+  {
+    const markup = html.replace(/<script[\s\S]*?<\/script>/gi, '');
+    ok(!html.includes('id="page-blogdiag"'), '블로그 진단(지수) 페이지 없음');
+    ok(!SCORE_WORDS.test(markup), '화면 문구에 노출점수·블로그 지수·항목별 점수 없음', (markup.match(SCORE_WORDS) || [''])[0]);
+  }
   console.log(`     허용 도메인: ${(csp.match(/frame-ancestors(.*)/) || [,''])[1].trim()}`);
 }
 
@@ -124,6 +134,34 @@ if (STORE) {
   }
 } else {
   console.log('\n4. 발급·재발급 점검은 건너뜀 (--store=<매장id> 를 주면 실제로 돌려봅니다)');
+}
+
+// 5) 켜진 토큰들의 실제 응답에 점수 값이 없는지 (--token-file= 을 준 경우만, 토큰은 출력하지 않는다)
+if (TOKEN_FILE) {
+  console.log('\n5. 켜진 토큰 응답 — 점수 값 0건');
+  const fs = await import('fs');
+  const toks = fs.readFileSync(TOKEN_FILE, 'utf8').split(/\s+/).filter(Boolean);
+  let opened = 0, scoreKeys = 0, scoreWords = 0, extraMatchKeys = 0, blogRows = 0;
+  const walk = (v, path) => {
+    if (Array.isArray(v)) return v.forEach((x) => walk(x, path));
+    if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) { if (SCORE_KEY.test(k)) scoreKeys++; walk(x, k); }
+  };
+  for (const t of toks) {
+    const r = await db('embed_data', { token: t });
+    if (!(r.body && r.body.ok)) continue;
+    opened++;
+    walk(r.body, '');
+    const text = JSON.stringify(r.body);
+    if (SCORE_WORDS.test(text)) scoreWords++;
+    for (const row of r.body.blogRows || []) {
+      blogRows++;
+      for (const m of Array.isArray(row.matches) ? row.matches : []) if (Object.keys(m || {}).some((k) => !['rank', 'url', 'title'].includes(k))) extraMatchKeys++;
+    }
+  }
+  ok(opened === toks.length, `토큰 ${toks.length}개 모두 열림 (열림 ${opened})`);
+  ok(scoreKeys === 0, `응답에 점수·지수·등급 이름의 값 0건 (실제 ${scoreKeys})`);
+  ok(scoreWords === 0, `응답 글자에 노출점수·블로그 지수 0건 (실제 ${scoreWords})`);
+  ok(extraMatchKeys === 0, `블로그 순위 항목은 순위·주소·제목만 (블로그 행 ${blogRows}개, 다른 값 ${extraMatchKeys}건)`);
 }
 
 console.log(`\n=== 통과 ${pass} / 실패 ${fail} ===`);

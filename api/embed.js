@@ -34,6 +34,23 @@ async function loadShell(req) {
   return (cached = { html, at: Date.now(), src: 'fetch' });
 }
 
+// 2026-12-17 대표 결정: 블로그 노출점수(CPR 블로그 지수·항목별 점수 등)는 고객 화면에 공개하지 않는다.
+// 임베드는 고객이 보는 화면이므로, 원래 화면 파일에 들어 있는 "블로그 진단" 페이지(지수 게이지·항목별 점수
+// 제목과 칸, 그 페이지 전용 스타일)를 통째로 잘라 낸다. 숨김이 아니라 응답에서 빠진다.
+// 로그인한 원래 화면(index.html)은 손대지 않으므로 그대로 점수가 보인다.
+// 잘라 낼 자리를 못 찾으면(파일 구조가 바뀌면) 임베드를 내보내지 않는다 — 점수 화면이 새어 나가지 않게.
+function stripBlogDiag(html) {
+  const a = html.indexOf('<!-- 블로그 진단 (CPR 자체지수');
+  const b = html.indexOf('<!-- 플레이스 SEO 분석');
+  if (a < 0 || b < 0 || b < a) return '';
+  const start = html.lastIndexOf('<!-- =', a);   // 머리 주석 줄(=====)부터
+  const end = html.lastIndexOf('<!-- =', b);     // 다음 페이지 머리 주석 줄 앞까지
+  if (start < 0 || end <= a) return '';
+  const out = html.slice(0, start) + html.slice(end);
+  if (out.includes('id="page-blogdiag"')) return '';
+  return out;
+}
+
 export default async function handler(req, res) {
   const allowed = String(process.env.EMBED_ALLOWED_ORIGINS || DEFAULT_ORIGINS)
     .split(/[\s,]+/).map((x) => x.trim().replace(/\/$/, '')).filter(Boolean);
@@ -56,6 +73,7 @@ export default async function handler(req, res) {
     // 결제 스크립트는 임베드에 필요 없다(로그인·결제 화면을 띄우지 않는다).
     .replace(/<script src="https:\/\/js\.tosspayments\.com[^"]*"><\/script>\s*/i, '')
     .replace(/<title>[^<]*<\/title>/i, '<title>플레이스 순위</title>');
+  html = stripBlogDiag(html);
   if (!html.includes('__BLOGRANK_EMBED__')) return res.status(200).send('<!doctype html><meta charset="utf-8"><p>표시할 수 없습니다.</p>');
   res.status(200).send(html);
 }
